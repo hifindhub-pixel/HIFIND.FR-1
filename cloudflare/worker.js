@@ -95,6 +95,14 @@ function cacheable(response) {
   return /s-maxage=([1-9]\d*)|(?:^|[ ,])max-age=([1-9]\d*)/i.test(cc);
 }
 
+// Durée de garde au bord du réseau. Les prix changent une fois par jour (synchronisation),
+// donc 30 min à 1 h suffit largement ; les images : 7 jours.
+function edgeTtl(handler, response) {
+  const declared = Number((/s-maxage=(\d+)/i.exec(response.headers.get('cache-control') || '') || [])[1] || 0);
+  const minimum = handler === 'img' ? 604800 : handler === 'sitemap' ? 21600 : 1800;
+  return Math.max(declared, minimum);
+}
+
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
@@ -107,7 +115,9 @@ export default {
     }
 
     const isApi = url.pathname.startsWith('/api/');
-    const cacheKey = new Request(url.toString(), { method: 'GET' });
+    const keyUrl = new URL(url.toString());
+    keyUrl.searchParams.sort();
+    const cacheKey = new Request(keyUrl.toString(), { method: 'GET' });
     const cache = caches.default;
     if (request.method === 'GET') {
       const hit = await cache.match(cacheKey);
@@ -140,7 +150,9 @@ export default {
     }
 
     if (request.method === 'GET' && cacheable(response)) {
-      ctx.waitUntil(cache.put(cacheKey, response.clone()));
+      const stored = new Response(response.clone().body, response);
+      stored.headers.set('Cache-Control', 'public, max-age=0, s-maxage=' + edgeTtl(matched.handler, response));
+      ctx.waitUntil(cache.put(cacheKey, stored));
     }
     return response;
   },

@@ -17,7 +17,7 @@ Compilation du Worker, service des pages statiques, routage identique à `vercel
 6. Après propagation (de quelques minutes à quelques heures) : vérifier https://hifind.fr, puis lancer la pub.
 
 ## Notes
-- Cloudflare gratuit : 100 000 requêtes de Worker par jour et 10 ms de calcul par requête. Si l'API répond par des erreurs 1102/« CPU time exceeded », passer à Workers Paid (5 $/mois).
+- Cloudflare gratuit : 100 000 requêtes de Worker par jour et 10 ms de calcul par requête. Le cache (30 min pour les pages et l'API, 7 jours pour les images) sert à rester sous cette limite. Surveiller Worker → Observability : si des erreurs 1102 (« CPU time exceeded ») apparaissent régulièrement, l'alternative est d'attendre la réactivation de Vercel (30 décembre).
 - Les réponses sont mises en cache au bord du réseau (5 min pour l'API, 24 h pour les images) : c'est ce qui évite de reconsommer des quotas à chaque visite.
 - Les GitHub Actions de synchronisation (Neon) ne changent pas.
 - Retour arrière : remettre les serveurs de noms d'OVH (le projet Vercel se réactive le 30 décembre).
