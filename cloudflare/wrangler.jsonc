@@ -1,0 +1,27 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "hifind",
+  "main": "./worker.js",
+  "compatibility_date": "2025-11-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS",
+    // Le Worker ne s'exécute que pour l'API et les pages générées ; le reste est servi gratuitement par Cloudflare.
+    "run_worker_first": [
+      "/api/*", "/tendances", "/baisses-de-prix", "/marques", "/marque/*",
+      "/marchands", "/marchand/*", "/categorie/*", "/produit/*",
+      "/sitemap.xml", "/sitemap-*.xml"
+    ]
+  },
+  // Remplacements de modules Node qui n'existent pas tels quels sur Workers
+  "alias": {
+    "pg": "./shims/pg.js",
+    "node:dns": "./shims/dns.js",
+    "node:fs": "./shims/fs.js"
+  },
+  "rules": [{ "type": "Text", "globs": ["**/*.html"], "fallthrough": false }],
+  "observability": { "enabled": true }
+  // Secrets à créer (jamais dans ce fichier) : NEON_URL, TRAVELPAYOUTS_TOKEN
+  // wrangler secret put NEON_URL --config cloudflare/wrangler.jsonc
+}

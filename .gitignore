@@ -4,3 +4,6 @@ category-report/
 .env.*
 agent-report/
 .hifind-agent/
+cloudflare/public/
+.wrangler/
+.dev.vars
