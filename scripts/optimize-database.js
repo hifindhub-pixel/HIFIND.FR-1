@@ -54,6 +54,28 @@ try {
       console.warn(`Index ignoré: ${error.message}`);
     }
   }
+  // Index redondants ou jamais utilisés (diagnostic « Occupation de la base »
+  // du 19/12/2026, base à 1002 Mo sur 1024) — environ 107 Mo :
+  // - idx_products_search_vector : doublon exact de idx_products_search_vector_gin,
+  //   assuré juste au-dessus ; retiré seulement si ce dernier existe bien.
+  // - idx_products_ean_program_price : version complète de
+  //   idx_products_active_ean_program_price, seule utilisée par l'API.
+  // - idx_products_status : 0 utilisation.
+  const existing = new Set((await client.query(
+    `SELECT indexname FROM pg_indexes WHERE schemaname='public' AND tablename='products'`)).rows.map(r => r.indexname));
+  const drops = [];
+  if (existing.has('idx_products_search_vector_gin')) drops.push('idx_products_search_vector');
+  if (existing.has('idx_products_active_ean_program_price')) drops.push('idx_products_ean_program_price');
+  drops.push('idx_products_status');
+  for (const name of drops) {
+    if (!existing.has(name)) continue;
+    try {
+      await client.query(`DROP INDEX CONCURRENTLY IF EXISTS ${name}`);
+      console.log(`${name}: supprimé (index redondant)`);
+    } catch (error) {
+      console.warn(`Suppression ignorée (${name}): ${error.message}`);
+    }
+  }
   await client.query('ANALYZE products');
   console.log('Optimisation PostgreSQL terminée.');
 } finally {
