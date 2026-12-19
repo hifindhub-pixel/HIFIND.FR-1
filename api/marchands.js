@@ -1,4 +1,3 @@
-import { restyle } from './_chrome.js';
 import { getPool, slugifyMerchant } from './products.js';
 import { SITE_URL, esc, jsonLd } from './categorie.js';
 
@@ -39,7 +38,7 @@ export default async function handler(req, res) {
       ORDER BY products DESC, pr.title ASC`);
     res.setHeader('Content-Type', 'text/html; charset=utf-8');
     res.setHeader('Cache-Control', 'public, s-maxage=900, stale-while-revalidate=3600');
-    return res.status(200).send(restyle(merchantDirectoryHtml(result.rows)));
+    return res.status(200).send(merchantDirectoryHtml(result.rows));
   } catch (error) {
     console.error('Merchant directory error:', error.message);
     return res.status(500).send('Annuaire momentanément indisponible');

@@ -1,4 +1,3 @@
-import { restyle } from '../../api/_chrome.js';
 import { getPool, groupWithOffers, rankedCandidates } from '../../api/products.js';
 import { SITE_URL, esc, jsonLd, slugify } from '../../api/categorie.js';
 
@@ -42,7 +41,7 @@ export default async function handler(req, res) {
     ].join(', '));
     res.setHeader('Content-Type', 'text/html; charset=utf-8');
     res.setHeader('Cache-Control', 'public, s-maxage=600, stale-while-revalidate=1800');
-    return res.status(200).send(restyle(html));
+    return res.status(200).send(html);
   } catch (error) {
     console.error('Trends page error:', error.message);
     res.setHeader('Cache-Control', 'no-store');

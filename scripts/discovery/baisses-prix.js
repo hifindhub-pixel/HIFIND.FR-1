@@ -1,4 +1,3 @@
-import { restyle } from '../../api/_chrome.js';
 import { getPool, groupWithOffers } from '../../api/products.js';
 import { SITE_URL, esc, jsonLd, slugify } from '../../api/categorie.js';
 
@@ -65,6 +64,6 @@ export default async function handler(req,res){
     const stats=new Map(result.rows.map(row=>[row.ean,row]));
     const grouped=verifiedDrops(await groupWithOffers(client,result.rows),stats);
     res.setHeader('Content-Type','text/html; charset=utf-8');res.setHeader('Cache-Control','public, s-maxage=900, stale-while-revalidate=3600');
-    return res.status(200).send(restyle(priceDropsHtml({products:grouped,period,page,pages,total})));
+    return res.status(200).send(priceDropsHtml({products:grouped,period,page,pages,total}));
   }catch(error){console.error('Price drops error:',error.message);return res.status(500).send('Page momentanément indisponible');}finally{client.release();}
 }

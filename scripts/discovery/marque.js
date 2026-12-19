@@ -1,4 +1,3 @@
-import { restyle } from '../../api/_chrome.js';
 import { getPool, groupWithOffers } from '../../api/products.js';
 import { SITE_URL, esc, jsonLd, productCard, slugify } from '../../api/categorie.js';
 import { ENGAGEMENT_DECAY_SQL, engagementTrendSql } from '../lib/trend-ranking.js';
@@ -42,7 +41,7 @@ export default async function handler(req, res) {
     if (!total||page>pages) return res.status(404).send('Page marque introuvable');
     const products=(await groupWithOffers(client,result.rows)).slice(0,limit);
     res.setHeader('Content-Type','text/html; charset=utf-8');res.setHeader('Cache-Control','public, s-maxage=300, stale-while-revalidate=1800');
-    return res.status(200).send(restyle(brandPageHtml({brand,products,total,page,pages})));
+    return res.status(200).send(brandPageHtml({brand,products,total,page,pages}));
   } catch(error){console.error('Brand page error:',error.message);return res.status(500).send('Page momentanément indisponible');}
   finally{client.release();}
 }
