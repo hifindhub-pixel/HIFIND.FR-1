@@ -1,0 +1,22 @@
+name: Occupation de la base
+
+on:
+  workflow_dispatch:   # lancement manuel uniquement ; lecture seule
+
+permissions:
+  contents: read
+
+jobs:
+  report:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - run: npm ci --ignore-scripts
+      - name: Mesurer les tables et index
+        env:
+          NEON_URL: ${{ secrets.NEON_URL }}
+        run: node scripts/db-size-report.js
