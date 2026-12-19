@@ -1,3 +1,4 @@
+import { restyle } from './_chrome.js';
 import { getPool, groupWithOffers, rankedCandidates } from './products.js';
 
 export const SITE_URL = 'https://hifind.fr';
@@ -139,7 +140,7 @@ export default async function handler(req, res) {
     products = products.slice(0, limit);
     res.setHeader('Content-Type', 'text/html; charset=utf-8');
     res.setHeader('Cache-Control', 'public, s-maxage=300, stale-while-revalidate=1800');
-    return res.status(200).send(pageHtml({ category, products, total, page, pages }));
+    return res.status(200).send(restyle(pageHtml({ category, products, total, page, pages })));
   } catch (error) {
     console.error('Category page error:', error.message);
     return res.status(500).send('Page momentanément indisponible');

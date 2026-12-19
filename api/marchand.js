@@ -1,3 +1,4 @@
+import { restyle } from './_chrome.js';
 import { getPool, groupWithOffers, slugifyMerchant } from './products.js';
 import { SITE_URL, CATEGORY_META, esc, jsonLd, productCard, slugify } from './categorie.js';
 import { ENGAGEMENT_DECAY_SQL, engagementTrendSql } from '../scripts/lib/trend-ranking.js';
@@ -106,7 +107,7 @@ export default async function handler(req, res) {
     const products = (await groupWithOffers(client, candidates.rows)).slice(0, limit);
     res.setHeader('Content-Type', 'text/html; charset=utf-8');
     res.setHeader('Cache-Control', 'public, s-maxage=300, stale-while-revalidate=1800');
-    return res.status(200).send(merchantPageHtml({ merchant, products, total, page, pages }));
+    return res.status(200).send(restyle(merchantPageHtml({ merchant, products, total, page, pages })));
   } catch (error) {
     console.error('Merchant page error:', error.message);
     return res.status(500).send('Page momentanément indisponible');

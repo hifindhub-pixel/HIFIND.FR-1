@@ -1,3 +1,4 @@
+import { restyle } from '../../api/_chrome.js';
 import { getPool } from '../../api/products.js';
 import { BRAND_DIRECTORY_SQL } from '../lib/brand-directory.js';
 import { SITE_URL, esc, jsonLd, slugify } from '../../api/categorie.js';
@@ -35,7 +36,7 @@ export default async function handler(req, res) {
     ].join(', '));
     res.setHeader('Content-Type','text/html; charset=utf-8');
     res.setHeader('Cache-Control','public, s-maxage=900, stale-while-revalidate=3600');
-    return res.status(200).send(html);
+    return res.status(200).send(restyle(html));
   } catch (error) {
     console.error('Brand directory error:', error.message);
     res.setHeader('Cache-Control', 'no-store');
