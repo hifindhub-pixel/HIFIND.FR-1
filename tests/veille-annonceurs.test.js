@@ -135,3 +135,22 @@ test('rapport : section « sans candidature » séparée des candidatures', () =
   assert.match(md, /Candidatures prêtes[\s\S]*Zooplus/);
   assert.doesNotMatch(md.split('Candidatures prêtes')[1], /Boulanger/);
 });
+
+import { loadMemory, splitNew, saveMemory } from '../scripts/veille-annonceurs.js';
+import { mkdtemp } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+
+test('mémoire fichier : premier passage, puis seuls les nouveaux', async () => {
+  const file = join(await mkdtemp(join(tmpdir(), 'veille-')), 'sous-dossier', 'seen.json');
+  const a = { network: 'cj', id: '1' }, b = { network: 'awin', id: '1' }, c = { network: 'cj', id: '2' };
+  let mem = await loadMemory(file);
+  let r = splitNew(mem, [a, b]);
+  assert.equal(r.firstRun, true);
+  assert.equal(r.fresh.length, 2);
+  await saveMemory(file, mem, r.fresh);
+  mem = await loadMemory(file);
+  r = splitNew(mem, [a, b, c]);
+  assert.equal(r.firstRun, false);
+  assert.deepEqual(r.fresh, [c]); // même ID sur deux réseaux : distingués
+});

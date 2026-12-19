@@ -26,9 +26,17 @@ jobs:
       - run: npm ci --ignore-scripts
       - name: Tester la veille
         run: node --test tests/veille-annonceurs.test.js
+      # Mémoire des annonceurs déjà vus, gardée dans le cache GitHub Actions
+      # (aucune place prise dans Neon). Le cache se renouvelle à chaque passage.
+      - name: Restaurer la mémoire
+        uses: actions/cache/restore@v4
+        with:
+          path: veille-memory
+          key: veille-memory-${{ github.run_id }}
+          restore-keys: veille-memory-
       - name: Chercher les nouveaux annonceurs
         env:
-          NEON_URL: ${{ secrets.NEON_URL }}
+          VEILLE_MEMORY_FILE: veille-memory/seen.json
           AWIN_OAUTH_TOKEN: ${{ secrets.AWIN_OAUTH_TOKEN }}
           AWIN_API_KEY: ${{ secrets.AWIN_API_KEY }}
           AWIN_PUBLISHER_ID: '2855063'
@@ -44,6 +52,12 @@ jobs:
           VEILLE_MAX_RESULTS: '15'
           GITHUB_TOKEN: ${{ github.token }}
         run: node scripts/veille-annonceurs.js
+      - name: Enregistrer la mémoire
+        if: success()
+        uses: actions/cache/save@v4
+        with:
+          path: veille-memory
+          key: veille-memory-${{ github.run_id }}
       - name: Garder le rapport
         if: always()
         uses: actions/upload-artifact@v4
