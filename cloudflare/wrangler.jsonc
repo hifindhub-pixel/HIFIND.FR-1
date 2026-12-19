@@ -23,6 +23,8 @@
   // import.meta.url n'existe pas sur Workers : api/produit.js l'utilise pour lire index.html (remplacé par le shim fs)
   "define": { "import.meta.url": "\"file:///hifind/api/produit.js\"" },
   "rules": [{ "type": "Text", "globs": ["**/*.html"], "fallthrough": false }],
+  // Conserve les variables créées dans le tableau de bord (sinon chaque déploiement efface NEON_URL)
+  "keep_vars": true,
   "observability": { "enabled": true }
   // Secrets à créer (jamais dans ce fichier) : NEON_URL, TRAVELPAYOUTS_TOKEN
   // wrangler secret put NEON_URL --config cloudflare/wrangler.jsonc
