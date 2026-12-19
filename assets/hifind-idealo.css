@@ -154,3 +154,26 @@ body{background:var(--page);color:var(--ink)}
 .trust-text h4{font-family:var(--font-body,'Inter',sans-serif);font-size:.95rem;font-weight:700;color:var(--ink);margin-bottom:.3rem}
 .trust-text p{font-size:.85rem;line-height:1.5;color:var(--muted);max-width:none}
 @media(max-width:820px){.trust-band-inner{grid-template-columns:1fr}}
+
+/* ── Écran catégorie / recherche ─────────────────────────── */
+#page-search .sp-bar{display:none}
+#page-search .cat-head{max-width:var(--wrap);margin:0 auto;padding:1.4rem 1.25rem .6rem;background:none;border:0}
+#page-search .cat-head-top{display:flex;justify-content:space-between;align-items:flex-end;gap:1rem;flex-wrap:wrap}
+#page-search .cat-title{font-family:var(--font-display,'Bricolage Grotesque',sans-serif);font-size:clamp(1.6rem,2.6vw,2.2rem);font-weight:800;letter-spacing:-.02em;color:var(--ink);line-height:1.1}
+#page-search .cat-count{display:inline-block;margin-left:.6rem;font-family:var(--font-body,'Inter',sans-serif);font-size:.9rem;font-weight:600;color:var(--muted);vertical-align:middle}
+#page-search .cat-count::after{content:' produits'}
+#page-search .cat-lede{color:var(--muted);font-size:.92rem;margin-top:.35rem;max-width:70ch}
+#page-search .sort-select{height:42px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink);padding:0 .8rem;font-size:.9rem}
+#page-search .view-toggle button{width:42px;height:42px;border-radius:8px}
+#page-search .search-layout{max-width:var(--wrap);margin:0 auto;padding:.8rem 1.25rem 3rem;display:grid;grid-template-columns:260px minmax(0,1fr);gap:1.4rem;align-items:start}
+#page-search .facets{position:sticky;top:150px;background:var(--panel-2);border:1px solid var(--line);border-radius:10px;padding:.4rem .2rem;max-height:calc(100vh - 170px);overflow:auto}
+#page-search .facets>*{background:transparent}
+#page-search .facets h3,#page-search .facets summary,#page-search .facet-title{font-weight:700;color:var(--ink)}
+#page-search .facets label{color:var(--ink);font-size:.9rem}
+#page-search .facets input[type=checkbox]{accent-color:var(--coral);width:17px;height:17px}
+#page-search .pgrid{grid-template-columns:repeat(auto-fill,minmax(200px,1fr))}
+#page-search .pagination{margin-top:2rem}
+@media(max-width:900px){
+  #page-search .search-layout{grid-template-columns:1fr;padding-inline:1rem}
+  #page-search .facets{position:static;max-height:none}
+}
