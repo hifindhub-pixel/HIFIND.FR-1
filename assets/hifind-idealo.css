@@ -218,3 +218,15 @@ body{background:var(--page);color:var(--ink)}
 .pd-offer-merchant>div>.pd-offer-name{flex:0 0 100%}
 .pd-offer-condition,.pd-offer-stock{font-size:.75rem;font-weight:600;color:var(--muted)}
 .pd-offer-stock.in{color:var(--green)}.pd-offer-stock.out{color:var(--coral-ink)}
+
+/* ── Cadres image : TOUS identiques (carré), image toujours contenue et centrée ── */
+.card-media{display:block;aspect-ratio:1/1;width:100%;height:auto;padding:0;overflow:hidden;background:#fff;position:relative}
+.card-media img{position:absolute;inset:0;width:100%;height:100%;max-width:none;max-height:none;padding:14px;box-sizing:border-box;object-fit:contain;object-position:center;mix-blend-mode:multiply;transition:transform .35s ease}
+.card:hover .card-media img{transform:scale(1.04)}
+.card-media>span:not(.card-flag){position:absolute;inset:0;display:flex;align-items:center;justify-content:center}
+.card-media>span:not(.card-flag) svg{width:42px;height:42px;opacity:.5}
+.plist .card-media{width:150px;aspect-ratio:1/1}
+@media(max-width:620px){.plist .card-media{width:110px}}
+.pd-img-box{aspect-ratio:1/1;min-height:0;padding:0;position:relative;overflow:hidden;display:block}
+.pd-img-box img{position:absolute;inset:0;width:100%;height:100%;max-height:none;padding:28px;box-sizing:border-box;object-fit:contain;mix-blend-mode:multiply}
+.pd-img-box .pd-fav-btn{z-index:2}

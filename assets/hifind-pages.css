@@ -76,3 +76,13 @@ footer.site-footer{margin-top:3rem;padding:0;background:var(--navy);color:#b8c7e
   .site-footer .footer-inner{grid-template-columns:1fr}
 }
 header.site-nav>div{width:auto;margin:0;display:block}
+
+/* ── Cadres image : tous identiques (carré), image contenue et centrée ── */
+.product-image{height:auto;aspect-ratio:1/1;display:block;padding:0;overflow:hidden;position:relative;background:#fff}
+.product-image img{position:absolute;inset:0;width:100%;height:100%;max-width:none;max-height:none;padding:14px;box-sizing:border-box;object-fit:contain;object-position:center;mix-blend-mode:multiply;transition:transform .35s ease}
+.product:hover .product-image img{transform:scale(1.04)}
+.product-image .no-image{position:absolute;inset:0;border:0;border-radius:0;background:#f4f6fa}
+.product-image .no-image[hidden]{display:none}
+.product-image .no-image span{font-size:1.1rem;color:#aab5c8}
+.product-image>span{z-index:2}
+@media(max-width:700px){.product-image{height:auto}}
