@@ -177,3 +177,44 @@ body{background:var(--page);color:var(--ink)}
   #page-search .search-layout{grid-template-columns:1fr;padding-inline:1rem}
   #page-search .facets{position:static;max-height:none}
 }
+
+/* ── Fiche produit ───────────────────────────────────────── */
+#page-detail #detailContent{max-width:var(--wrap);margin:0 auto;padding:1rem 1.25rem 3rem;display:flex;flex-direction:column}
+#detailContent>.pd-layout{order:1}
+#detailContent>.pd-section-nav{order:2;position:static;background:var(--panel);border:1px solid var(--line);border-radius:10px;margin:1.2rem 0}
+#detailContent>#pdOffers{order:3}
+#detailContent>#pdPriceAnalysis{order:4}
+#detailContent>#pdPriceIntelligence{order:5}
+#detailContent>#pdSimilar{order:6}
+.pd-img-box{background:#fff;border:1px solid var(--line);border-radius:12px}
+.pd-title{font-family:var(--font-display,'Bricolage Grotesque',sans-serif);font-size:clamp(1.6rem,2.6vw,2.2rem);line-height:1.15;letter-spacing:-.02em;color:var(--ink)}
+.pd-hero{background:var(--panel);border:1px solid var(--line);border-radius:12px;box-shadow:var(--card-shadow)}
+.pd-hero-value{font-family:var(--font-display,'Bricolage Grotesque',sans-serif);font-weight:800;color:var(--ink)}
+.pd-hero-cta{background:var(--coral);color:var(--on-coral);border-radius:8px;font-weight:700}
+.pd-section-title,.pd-offers-title{font-family:var(--font-display,'Bricolage Grotesque',sans-serif)!important;font-size:1.4rem;font-weight:700;letter-spacing:-.015em;color:var(--ink)}
+
+/* Tableau « Comparer les prix » */
+.pd-offers{margin-top:0}
+.pd-offers-list{background:var(--panel);border:1px solid var(--line);border-radius:12px;box-shadow:var(--card-shadow)}
+.pd-offer-row{grid-template-columns:minmax(220px,1.2fr) minmax(200px,1fr) auto;padding:1rem 1.25rem;gap:1.25rem}
+.pd-offer-row:hover{background:var(--panel-2)}
+.pd-offer-row.best{background:color-mix(in srgb,var(--panel) 90%,#12b76a);border-left:4px solid var(--green)}
+.pd-offer-name{font-weight:700;font-size:1rem;color:var(--ink)}
+.pd-offer-tag{display:inline-block;background:var(--green);color:#fff;font-size:.7rem;font-weight:800;padding:.15rem .5rem;border-radius:5px;margin:.2rem .4rem .2rem 0;text-transform:none;letter-spacing:0}
+.pd-offer-price{text-align:right;font-family:var(--font-display,'Bricolage Grotesque',sans-serif);font-size:1.55rem;font-weight:800;color:var(--ink)}
+.pd-offer-row.best .pd-offer-price{color:var(--green)}
+.pd-offer-price .pd-offer-total,.pd-offer-price .pd-offer-shipping,.pd-offer-price .pd-offer-delivery,.pd-offer-price .pd-offer-freshness{font-family:var(--font-body,'Inter',sans-serif);font-size:.78rem;font-weight:500;color:var(--muted)}
+.pd-offer-btn{min-width:150px;text-align:center;border-radius:8px;padding:.8rem 1.2rem;font-weight:800;font-size:.95rem}
+.pd-offer-btn.primary{background:var(--green);color:#fff}
+.pd-offer-btn.secondary{background:var(--panel);color:var(--green);border:2px solid var(--green)}
+.pd-offer-btn.primary:hover{filter:brightness(1.1)}
+.pd-offer-btn.secondary:hover{background:var(--green);color:#fff}
+@media(max-width:720px){
+  .pd-offer-row{grid-template-columns:1fr auto;gap:.6rem 1rem}
+  .pd-offer-btn{grid-column:1/-1}
+  .pd-offer-price{font-size:1.3rem}
+}
+.pd-offer-merchant>div{display:flex;flex-wrap:wrap;align-items:center;gap:.25rem .5rem}
+.pd-offer-merchant>div>.pd-offer-name{flex:0 0 100%}
+.pd-offer-condition,.pd-offer-stock{font-size:.75rem;font-weight:600;color:var(--muted)}
+.pd-offer-stock.in{color:var(--green)}.pd-offer-stock.out{color:var(--coral-ink)}
