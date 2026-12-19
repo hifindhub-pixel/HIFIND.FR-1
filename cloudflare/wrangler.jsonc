@@ -20,6 +20,8 @@
     "node:dns": "./shims/dns.js",
     "node:fs": "./shims/fs.js"
   },
+  // import.meta.url n'existe pas sur Workers : api/produit.js l'utilise pour lire index.html (remplacé par le shim fs)
+  "define": { "import.meta.url": "\"file:///hifind/api/produit.js\"" },
   "rules": [{ "type": "Text", "globs": ["**/*.html"], "fallthrough": false }],
   "observability": { "enabled": true }
   // Secrets à créer (jamais dans ce fichier) : NEON_URL, TRAVELPAYOUTS_TOKEN
