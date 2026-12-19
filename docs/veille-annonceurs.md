@@ -38,11 +38,13 @@ Le script **ne postule jamais tout seul** : la candidature se fait dans l'interf
 
 ## Secrets utilisés (déjà présents pour la synchro)
 
-`NEON_URL`, `AWIN_OAUTH_TOKEN` (jeton API Awin, sinon `AWIN_API_KEY` est essayé), `AWIN_API_KEY` (clé des flux, pour la liste de flux), `CJ_TOKEN`, `CJ_PUBLISHER_ID`, et les `*_FEEDS` pour repérer les doublons.
+`AWIN_OAUTH_TOKEN` (jeton API Awin, sinon `AWIN_API_KEY` est essayé), `AWIN_API_KEY` (clé des flux, pour la liste de flux), `CJ_TOKEN`, `CJ_PUBLISHER_ID`, et les `*_FEEDS` pour repérer les doublons.
 
 ## Mémoire
 
-Table `veille_annonceurs` dans Neon (créée automatiquement, quelques Ko). Le premier passage mémorise tout l'existant et ne montre que les mieux notés. Pour repartir de zéro : `DROP TABLE veille_annonceurs;`.
+Fichier `veille-memory/seen.json` gardé dans le **cache GitHub Actions** (onglet Actions → Caches, entrées `veille-memory-…`). Rien n'est écrit dans Neon. Le premier passage mémorise tout l'existant et ne montre que les mieux notés. Pour repartir de zéro : supprimer les caches `veille-memory-…`.
+
+Le cache GitHub expire après 7 jours sans passage : si la veille est arrêtée plus d'une semaine, le passage suivant se comporte comme un premier passage.
 
 ## Lancer à la main
 

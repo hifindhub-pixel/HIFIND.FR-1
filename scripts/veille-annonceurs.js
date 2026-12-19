@@ -11,11 +11,12 @@
 // Variables (mêmes secrets que sync.yml / discover-feeds.yml) :
 //   AWIN_OAUTH_TOKEN (ou à défaut AWIN_API_KEY), AWIN_PUBLISHER_ID
 //   CJ_TOKEN, CJ_PUBLISHER_ID
-//   NEON_URL            mémoire des annonceurs déjà vus (facultatif)
+//   VEILLE_MEMORY_FILE  mémoire des annonceurs déjà vus (défaut veille-memory/seen.json)
 //   GITHUB_TOKEN, GITHUB_REPOSITORY   ouverture d'une issue (facultatif)
 //   VEILLE_MIN_SCORE (défaut 50), VEILLE_MAX_RESULTS (défaut 15)
 
-import { writeFile, appendFile, mkdir } from 'node:fs/promises';
+import { readFile, writeFile, appendFile, mkdir } from 'node:fs/promises';
+import { dirname } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import {
   parseAwinProgrammes, parseCjAdvertisers, isFrenchCj, scoreAdvertiser,
@@ -137,38 +138,28 @@ function knownMerchantNames(env) {
   return names;
 }
 
-// ---------------------- Mémoire Neon ----------------------
-async function openMemory(env) {
-  if (!env.NEON_URL) return null;
-  const { default: pg } = await import('pg');
-  const client = new pg.Client({ connectionString: env.NEON_URL });
-  await client.connect();
-  await client.query(`CREATE TABLE IF NOT EXISTS veille_annonceurs (
-    network text NOT NULL, advertiser_id text NOT NULL, name text NOT NULL,
-    sector text, score integer, first_seen timestamptz NOT NULL DEFAULT now(),
-    PRIMARY KEY (network, advertiser_id))`);
-  return client;
-}
-
-async function splitNew(client, advertisers) {
-  if (!client) return { fresh: advertisers, firstRun: false };
-  const { rows } = await client.query('SELECT network, advertiser_id FROM veille_annonceurs');
-  const seen = new Set(rows.map(r => `${r.network}:${r.advertiser_id}`));
-  return { fresh: advertisers.filter(a => !seen.has(`${a.network}:${a.id}`)), firstRun: rows.length === 0 };
-}
-
-async function remember(client, advertisers) {
-  if (!client || !advertisers.length) return;
-  for (let i = 0; i < advertisers.length; i += 500) {
-    const chunk = advertisers.slice(i, i + 500);
-    const values = [], params = [];
-    chunk.forEach((a, j) => {
-      values.push(`($${j * 5 + 1},$${j * 5 + 2},$${j * 5 + 3},$${j * 5 + 4},$${j * 5 + 5})`);
-      params.push(a.network, a.id, a.name, a.sector || null, a.score ?? null);
-    });
-    await client.query(`INSERT INTO veille_annonceurs (network, advertiser_id, name, sector, score)
-      VALUES ${values.join(',')} ON CONFLICT (network, advertiser_id) DO NOTHING`, params);
+// ---------------------- Mémoire ----------------------
+// Fichier JSON conservé entre deux passages par le cache GitHub Actions
+// (voir veille-annonceurs.yml). Indépendant de Neon, dont la place est
+// réservée au catalogue.
+export async function loadMemory(path) {
+  try {
+    const data = JSON.parse(await readFile(path, 'utf8'));
+    return { seen: new Set(Array.isArray(data.seen) ? data.seen : []), existed: true };
+  } catch {
+    return { seen: new Set(), existed: false };
   }
+}
+
+export function splitNew(memory, advertisers) {
+  const fresh = advertisers.filter(a => !memory.seen.has(`${a.network}:${a.id}`));
+  return { fresh, firstRun: !memory.existed };
+}
+
+export async function saveMemory(path, memory, advertisers) {
+  for (const a of advertisers) memory.seen.add(`${a.network}:${a.id}`);
+  await mkdir(dirname(path), { recursive: true });
+  await writeFile(path, JSON.stringify({ updated: new Date().toISOString(), seen: [...memory.seen].sort() }));
 }
 
 // ---------------------- Issue GitHub ----------------------
@@ -199,35 +190,34 @@ export async function runVeille(env = process.env) {
   const known = knownMerchantNames(env);
   for (const a of advertisers) Object.assign(a, scoreAdvertiser(a, known));
 
-  const client = await openMemory(env).catch(e => { stats.errors.push('Mémoire Neon indisponible : ' + e.message); return null; });
-  try {
-    const { fresh, firstRun } = await splitNew(client, advertisers);
-    stats.new = firstRun ? 0 : fresh.length;
-    // Les flux ne sont examinés que pour les annonceurs proches du seuil
-    // (la vérification EAN peut ajouter jusqu'à 25 points).
-    const shortlist = fresh.filter(a => a.score >= minScore - 25)
-      .sort((x, y) => y.score - x.score).slice(0, MAX_FEED_CHECKS);
-    await enrichAwin(shortlist, env);
-    await enrichCj(shortlist, env);
-    for (const a of shortlist) Object.assign(a, scoreAdvertiser(a, known));
-    const candidates = shortlist.filter(a => a.score >= minScore)
-      .sort((x, y) => y.score - x.score || x.name.localeCompare(y.name)).slice(0, maxResults);
+  const memoryFile = env.VEILLE_MEMORY_FILE || 'veille-memory/seen.json';
+  const memory = await loadMemory(memoryFile);
+  const { fresh, firstRun } = splitNew(memory, advertisers);
+  stats.new = firstRun ? 0 : fresh.length;
+  // Les flux ne sont examinés que pour les annonceurs proches du seuil
+  // (la vérification EAN peut ajouter jusqu'à 25 points).
+  const shortlist = fresh.filter(a => a.score >= minScore - 25)
+    .sort((x, y) => y.score - x.score).slice(0, MAX_FEED_CHECKS);
+  await enrichAwin(shortlist, env);
+  await enrichCj(shortlist, env);
+  for (const a of shortlist) Object.assign(a, scoreAdvertiser(a, known));
+  const candidates = shortlist.filter(a => a.score >= minScore)
+    .sort((x, y) => y.score - x.score || x.name.localeCompare(y.name)).slice(0, maxResults);
 
-    const date = new Date().toISOString().slice(0, 10);
-    const report = renderReport({ date, candidates, stats, firstRun });
-    await mkdir('veille-report', { recursive: true });
-    await writeFile('veille-report/rapport.md', report);
-    await writeFile('veille-report/candidats.json', JSON.stringify(candidates, null, 2));
-    if (env.GITHUB_STEP_SUMMARY) await appendFile(env.GITHUB_STEP_SUMMARY, report);
-    console.log(report);
+  const date = new Date().toISOString().slice(0, 10);
+  const report = renderReport({ date, candidates, stats, firstRun });
+  await mkdir('veille-report', { recursive: true });
+  await writeFile('veille-report/rapport.md', report);
+  await writeFile('veille-report/candidats.json', JSON.stringify(candidates, null, 2));
+  if (env.GITHUB_STEP_SUMMARY) await appendFile(env.GITHUB_STEP_SUMMARY, report);
+  console.log(report);
 
-    if (candidates.length) await openIssue(env, `Veille annonceurs ${date} : ${candidates.length} candidat(s)`, report);
-    await remember(client, fresh); // mémorisé seulement après un rapport réussi
-    if (stats.awin === null && stats.cj === null) process.exitCode = 1;
-    return { candidates, stats };
-  } finally {
-    await client?.end();
-  }
+  if (candidates.length) await openIssue(env, `Veille annonceurs ${date} : ${candidates.length} candidat(s)`, report);
+  // Mémorisé seulement après un rapport réussi, et seulement pour les
+  // réseaux qui ont répondu (un réseau en panne sera revu au prochain passage).
+  await saveMemory(memoryFile, memory, fresh);
+  if (stats.awin === null && stats.cj === null) process.exitCode = 1;
+  return { candidates, stats };
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1] || '').href) {
