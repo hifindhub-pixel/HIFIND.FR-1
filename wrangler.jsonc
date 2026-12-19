@@ -1,0 +1,28 @@
+{
+  // Config racine utilisée UNIQUEMENT par « wrangler preview » (builds de branches d'aperçu sur Cloudflare).
+  // La production déploie avec cloudflare/wrangler.jsonc (commande explicite --config) : garder les deux alignés.
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "hifind",
+  "main": "./cloudflare/worker.js",
+  "compatibility_date": "2025-11-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "assets": {
+    "directory": "./cloudflare/public",
+    "binding": "ASSETS",
+    "run_worker_first": [
+      "/api/*", "/tendances", "/baisses-de-prix", "/marques", "/marque/*",
+      "/marchands", "/marchand/*", "/categorie/*", "/produit/*",
+      "/sitemap.xml", "/sitemap-*.xml"
+    ]
+  },
+  "alias": {
+    "pg": "./cloudflare/shims/pg.js",
+    "node:dns": "./cloudflare/shims/dns.js",
+    "node:fs": "./cloudflare/shims/fs.js"
+  },
+  "define": { "import.meta.url": "\"file:///hifind/api/produit.js\"" },
+  "rules": [{ "type": "Text", "globs": ["**/*.html"], "fallthrough": false }],
+  "keep_vars": true,
+  "observability": { "enabled": true },
+  "previews": {}
+}
