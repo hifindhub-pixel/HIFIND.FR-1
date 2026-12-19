@@ -1,0 +1,54 @@
+name: Veille annonceurs
+
+on:
+  workflow_dispatch:   # bouton "Run workflow" pour un essai immédiat
+  schedule:
+    # Tous les jours à 7h UTC (8h Paris), après l'import produits de 4h UTC
+    - cron: '0 7 * * *'
+
+permissions:
+  contents: read
+  issues: write        # une issue par jour s'il y a des candidats (GitHub prévient par e-mail)
+
+concurrency:
+  group: veille-annonceurs
+  cancel-in-progress: false
+
+jobs:
+  veille:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - run: npm ci --ignore-scripts
+      - name: Tester la veille
+        run: node --test tests/veille-annonceurs.test.js
+      - name: Chercher les nouveaux annonceurs
+        env:
+          NEON_URL: ${{ secrets.NEON_URL }}
+          AWIN_OAUTH_TOKEN: ${{ secrets.AWIN_OAUTH_TOKEN }}
+          AWIN_API_KEY: ${{ secrets.AWIN_API_KEY }}
+          AWIN_PUBLISHER_ID: '2855063'
+          CJ_TOKEN: ${{ secrets.CJ_TOKEN }}
+          CJ_PUBLISHER_ID: ${{ secrets.CJ_PUBLISHER_ID }}
+          # Pour repérer les marchands déjà présents via un autre réseau
+          AWIN_FEEDS: ${{ secrets.AWIN_FEEDS }}
+          CJ_FEEDS: ${{ secrets.CJ_FEEDS }}
+          EFFINITY_FEEDS: ${{ secrets.EFFINITY_FEEDS }}
+          AFFILAE_FEEDS: ${{ secrets.AFFILAE_FEEDS }}
+          KWANKO_FEEDS: ${{ secrets.KWANKO_FEEDS }}
+          VEILLE_MIN_SCORE: '50'
+          VEILLE_MAX_RESULTS: '15'
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node scripts/veille-annonceurs.js
+      - name: Garder le rapport
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: veille-annonceurs-${{ github.run_number }}
+          path: veille-report/
+          retention-days: 30
+          if-no-files-found: ignore
