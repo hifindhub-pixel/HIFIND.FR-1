@@ -21,7 +21,9 @@ import { pathToFileURL } from 'node:url';
 import {
   parseAwinProgrammes, parseCjAdvertisers, isFrenchCj, scoreAdvertiser,
   normalizeMerchantName, renderReport, eanSummary, eanFromFeedRow, awinFeedAdvertiser,
+  pendingIntegrations, renderIntegrations,
 } from './lib/veille-annonceurs.js';
+import { CJ_LINKS, cjFeedKey } from './lib/cj-links.js';
 import { loadAwinFeedList } from './lib/awin-feed-list.js';
 import { streamFeed } from './lib/stream-feed.js';
 
@@ -124,6 +126,22 @@ export async function enrichCj(candidates, env, fetchImpl = fetch) {
   }
 }
 
+// Flux produits CJ des programmes rejoints (même requête que discover-feeds.js).
+export async function fetchCjJoinedFeeds(env, fetchImpl = fetch) {
+  if (!env.CJ_TOKEN || !env.CJ_PUBLISHER_ID) return [];
+  const query = `{ productFeeds(companyId: ${JSON.stringify(String(env.CJ_PUBLISHER_ID))}) { resultList { adId advertiserId advertiserName productCount language } } }`;
+  const res = await fetchImpl('https://ads.api.cj.com/query', {
+    method: 'POST', headers: { Authorization: 'Bearer ' + env.CJ_TOKEN, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ query }), signal: AbortSignal.timeout(TIMEOUT_MS),
+  });
+  if (!res.ok) { await res.body?.cancel(); throw new Error('CJ productFeeds : HTTP ' + res.status); }
+  const data = await res.json();
+  if (data.errors?.length) throw new Error('CJ productFeeds : ' + String(data.errors[0].message || 'erreur'));
+  return data.data?.productFeeds?.resultList || [];
+}
+
+const parseJsonList = v => { try { const x = JSON.parse(v || '[]'); return Array.isArray(x) ? x : []; } catch { return []; } };
+
 // Noms déjà présents dans les flux configurés (tous réseaux confondus).
 function knownMerchantNames(env) {
   const names = new Set();
@@ -198,23 +216,48 @@ export async function runVeille(env = process.env) {
   // (la vérification EAN peut ajouter jusqu'à 25 points).
   const shortlist = fresh.filter(a => a.score >= minScore - 25)
     .sort((x, y) => y.score - x.score).slice(0, MAX_FEED_CHECKS);
-  await enrichAwin(shortlist, env);
+  // Liste des flux Awin chargée une seule fois (clé des flux AWIN_API_KEY) :
+  // sert à la vérification EAN et à repérer les programmes rejoints.
+  let awinRows = null;
+  if (env.AWIN_API_KEY) {
+    try { awinRows = await loadAwinFeedList({ apiKey: env.AWIN_API_KEY, feeds: parseJsonList(env.AWIN_FEEDS) }); }
+    catch (e) { stats.errors.push('Liste des flux Awin indisponible : ' + e.message); }
+  }
+  await enrichAwin(shortlist, env, awinRows ? { loadList: async () => awinRows } : {});
   await enrichCj(shortlist, env);
   for (const a of shortlist) Object.assign(a, scoreAdvertiser(a, known));
   const candidates = shortlist.filter(a => a.score >= minScore)
     .sort((x, y) => y.score - x.score || x.name.localeCompare(y.name)).slice(0, maxResults);
 
+  let cjJoined = [];
+  try { cjJoined = await fetchCjJoinedFeeds(env); }
+  catch (e) { stats.errors.push(e.message); }
+  const integrations = pendingIntegrations({
+    awinRows: awinRows || [], awinFeeds: parseJsonList(env.AWIN_FEEDS),
+    cjJoined, cjFeeds: parseJsonList(env.CJ_FEEDS), cjLinks: CJ_LINKS, cjKey: cjFeedKey,
+  });
+  const pending = [...integrations.cj, ...integrations.awin];
+  const newPending = pending.filter(a => !memory.seen.has(`integration:${a.network}:${a.id}`));
+
   const date = new Date().toISOString().slice(0, 10);
-  const report = renderReport({ date, candidates, stats, firstRun });
+  const report = renderReport({ date, candidates, stats, firstRun }) + renderIntegrations(integrations);
   await mkdir('veille-report', { recursive: true });
   await writeFile('veille-report/rapport.md', report);
   await writeFile('veille-report/candidats.json', JSON.stringify(candidates, null, 2));
   if (env.GITHUB_STEP_SUMMARY) await appendFile(env.GITHUB_STEP_SUMMARY, report);
   console.log(report);
 
-  if (candidates.length) await openIssue(env, `Veille annonceurs ${date} : ${candidates.length} candidat(s)`, report);
+  // Une issue seulement s'il y a du neuf : nouveaux candidats ou nouvel
+  // annonceur accepté à brancher (les listes persistantes restent dans le résumé).
+  if (candidates.length || newPending.length) {
+    const parts = [];
+    if (candidates.length) parts.push(`${candidates.length} candidat(s)`);
+    if (newPending.length) parts.push(`${newPending.length} accepté(s) à brancher`);
+    await openIssue(env, `Veille annonceurs ${date} : ${parts.join(', ')}`, report);
+  }
   // Mémorisé seulement après un rapport réussi, et seulement pour les
   // réseaux qui ont répondu (un réseau en panne sera revu au prochain passage).
+  for (const a of pending) memory.seen.add(`integration:${a.network}:${a.id}`);
   await saveMemory(memoryFile, memory, fresh);
   if (stats.awin === null && stats.cj === null) process.exitCode = 1;
   return { candidates, stats };

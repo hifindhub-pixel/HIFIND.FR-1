@@ -228,3 +228,64 @@ export function renderReport({ date, candidates, stats, firstRun = false }) {
   }
   return lines.join('\n') + '\n';
 }
+
+// ---------------- Annonceurs acceptés à brancher ----------------
+// Compare les programmes rejoints (Awin : liste de flux ; CJ : productFeeds)
+// aux flux configurés dans les secrets, et repère les annonceurs CJ
+// importés sans lien tracké (aucune commission).
+const isFr = l => ['fr', 'french', 'français', 'francais'].includes(String(l || '').toLowerCase()) || String(l || '').toLowerCase().startsWith('fr');
+
+export function pendingIntegrations({ awinRows = [], awinFeeds = [], cjJoined = [], cjFeeds = [], cjLinks = {}, cjKey = n => n }) {
+  const awinConfigured = new Set(awinFeeds.map(f => normalizeMerchantName(f.name)));
+  const awin = new Map();
+  for (const row of awinRows) {
+    const r = awinFeedAdvertiser(row);
+    const membership = String(row['Membership Status'] || row.membershipStatus || '').toLowerCase();
+    if (!['joined', 'active'].includes(membership) || !isFr(r.language) || !(r.count > 0)) continue;
+    const key = normalizeMerchantName(r.name);
+    if (!key || awinConfigured.has(key)) continue;
+    if (!awin.has(key) || awin.get(key).count < r.count) awin.set(key, { network: 'awin', id: r.advertiserId, name: r.name, count: r.count });
+  }
+
+  const cjIds = new Set(cjFeeds.flatMap(f => [f.advertiserId, f.adId]).filter(Boolean).map(String));
+  const cjNames = new Set(cjFeeds.map(f => normalizeMerchantName(f.name)));
+  const cj = new Map();
+  for (const f of cjJoined) {
+    const id = String(f.advertiserId || '');
+    if (!id || !isFr(f.language) || !(Number(f.productCount) > 0)) continue;
+    if (cjIds.has(id) || cjNames.has(normalizeMerchantName(f.advertiserName))) continue;
+    const count = Number(f.productCount);
+    if (!cj.has(id) || cj.get(id).count < count) cj.set(id, { network: 'cj', id, name: f.advertiserName, count });
+  }
+
+  const untracked = cjFeeds.filter(f => f.name && !cjLinks[cjKey(f.name)])
+    .map(f => ({ name: f.name, id: String(f.advertiserId || f.adId || ''), key: cjKey(f.name) }));
+
+  const byCount = (a, b) => b.count - a.count;
+  return { awin: [...awin.values()].sort(byCount), cj: [...cj.values()].sort(byCount), untracked };
+}
+
+export function renderIntegrations(p) {
+  const lines = [];
+  if (p.cj.length || p.awin.length) {
+    lines.push('', '## Annonceurs acceptés à brancher', '',
+      'Ces annonceurs t’ont accepté mais leur flux n’est pas encore importé par HiFind.', '');
+    if (p.cj.length) {
+      lines.push('**CJ** : ajouter ces entrées au secret `CJ_FEEDS` (Settings → Secrets → Actions), puis ajouter leur lien tracké dans `scripts/lib/cj-links.js`.', '', '```json');
+      lines.push(p.cj.map(a => JSON.stringify({ name: a.name, advertiserId: a.id })).join(',\n'));
+      lines.push('```', '');
+      for (const a of p.cj) lines.push(`- ${a.name} (ID ${a.id}) : ${a.count.toLocaleString('fr-FR')} produits`);
+    }
+    if (p.awin.length) {
+      lines.push('', '**Awin** : lancer la tâche **Discover Feeds**, puis ajouter ces flux au secret `AWIN_FEEDS` (l’adresse du flux contient ta clé : elle n’est jamais affichée ici).', '');
+      for (const a of p.awin) lines.push(`- ${a.name} (ID ${a.id}) : ${a.count.toLocaleString('fr-FR')} produits`);
+    }
+  }
+  if (p.untracked.length) {
+    lines.push('', '## Annonceurs CJ importés sans lien tracké', '',
+      `Ces ${p.untracked.length} annonceurs sont sur le site mais leurs liens ne rapportent **aucune commission**. Pour chacun : fiche annonceur CJ → Links → lien texte générique, puis ajouter \`domaine\` et \`linkId\` dans \`scripts/lib/cj-links.js\` sous la clé indiquée.`, '',
+      '| Annonceur | ID | Clé |', '|---|---|---|');
+    for (const u of p.untracked) lines.push(`| ${u.name.replace(/\|/g, '/')} | ${u.id || '—'} | \`${u.key}\` |`);
+  }
+  return lines.length ? lines.join('\n') + '\n' : '';
+}
