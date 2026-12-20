@@ -29,7 +29,17 @@ try {
     SELECT indexrelname AS name, relname AS tbl, pg_relation_size(indexrelid) AS size, idx_scan AS scans
     FROM pg_stat_user_indexes ORDER BY pg_relation_size(indexrelid) DESC LIMIT 15`)).rows;
 
+  const desc = (await client.query(`
+    SELECT COUNT(*) FILTER (WHERE description IS NOT NULL) AS n,
+      COALESCE(SUM(pg_column_size(description)), 0) AS bytes,
+      COALESCE(ROUND(AVG(length(description))), 0) AS avg_len,
+      COUNT(*) FILTER (WHERE length(description) > 500) AS over_500
+    FROM products`)).rows[0];
+  const hist = (await client.query(`SELECT MIN(observed_at) AS oldest, COUNT(*) FILTER (WHERE observed_at < NOW() - INTERVAL '180 days') AS older_180 FROM price_history`).catch(() => ({ rows: [{}] }))).rows[0];
+
   const lines = [`# Occupation de la base : ${mb(db.bytes)}`, '',
+    `Descriptions : ${Number(desc.n).toLocaleString('fr-FR')} renseignées, ${mb(desc.bytes)} au total, ${desc.avg_len} caractères en moyenne, ${Number(desc.over_500).toLocaleString('fr-FR')} de plus de 500 caractères.`,
+    `Historique des prix : plus ancien point ${hist.oldest ? new Date(hist.oldest).toISOString().slice(0, 10) : '—'}, ${Number(hist.older_180 || 0).toLocaleString('fr-FR')} points de plus de 180 jours.`, '',
     '| Table | Total | Données | Index | Lignes vivantes | Lignes mortes | Dernier vacuum |',
     '|---|---:|---:|---:|---:|---:|---|'];
   for (const t of tables) {

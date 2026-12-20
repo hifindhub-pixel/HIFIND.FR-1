@@ -1,5 +1,6 @@
 import { collectCjPages, cjReadLimit } from './lib/cj-pagination.js';
 import { CJ_LINKS } from './lib/cj-links.js';
+import { capDescription } from './lib/description-cap.js';
 import { untrustedFeedIdentityReason } from './lib/untrusted-feed-identities.js';
 import { isClosedProgram } from './lib/closed-programs.js';
 // HIFIND - Sync Affilae + Effinity -> Neon
@@ -205,7 +206,7 @@ async function supabaseUpsert(table, rows) {
       }).join(',');
       const params = batch.flatMap(row => [
         row.id, row.affilae_id||row.id, row.program_id,
-        row.title, row.description||null, row.price||null,
+        row.title, capDescription(row.description), row.price||null,
         row.currency||'EUR', row.url||null, row.tracking_id||null,
         row.image_url||null, row.category||'autres', row.lang||'fr',
         row.status||'enabled', row.ean||null, row.brand||null,
