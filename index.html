@@ -1023,7 +1023,7 @@ nav {
 @media(max-width:600px){.logo-img{height:38px}}
 </style>
 <link rel="stylesheet" href="/assets/home-refinement.css">
-<link rel="stylesheet" href="/assets/hifind-redesign.css"><link rel="stylesheet" href="/assets/hifind-products.css">
+<link rel="stylesheet" href="/assets/hifind-redesign.css"><link rel="stylesheet" href="/assets/hifind-products.css"><link rel="stylesheet" href="/assets/hifind-search.css?v=20261220b">
 </head>
 <body>
 
@@ -2899,12 +2899,13 @@ function buildFacets(list){
 function optHTML(kind, value, count, checked, label){
   var v = String(value).replace(/"/g,'&quot;');
   return '<label class="opt"><input type="checkbox" ' + (checked?'checked ':'')
-    + 'onchange="toggleFacet(\'' + kind + '\',this.value,this.checked)" value="' + v + '">'
+    + 'onchange="toggleFacet(\'' + kind + '\',this.value,this.checked)" value="' + v + '"><i class="cb" aria-hidden="true"></i>'
     + '<span class="opt-label">' + (label == null ? v : escHtml(label)) + '</span><span class="opt-n">' + count + '</span></label>';
 }
 
 function facetBlock(id, title, body){
-  var open = FACET_OPEN[id] !== false;
+  var mobile = window.matchMedia && matchMedia('(max-width:900px)').matches;
+  var open = mobile ? FACET_OPEN['m_' + id] === true : FACET_OPEN[id] !== false;
   return '<div class="facet' + (open?'':' closed') + '" id="facet-' + id + '">'
     + '<button class="facet-btn" onclick="toggleFacetPanel(\'' + id + '\')">' + title + ICO.chevron + '</button>'
     + '<div class="facet-body">' + body + '</div></div>';
@@ -2962,14 +2963,30 @@ function renderFacets(){
   var el = document.getElementById('facetsPanel');
   if (!el) return;
 
-  var price = '<div class="range-row">'
-    + '<input class="range-in" id="fMin" type="number" placeholder="' + f.min + '" value="' + (FACETS.min!=null?FACETS.min:'') + '" aria-label="Prix minimum">'
+  var lows = allResults.map(function(p){ var o = offersOf(p); return o.length ? o[0].price : (parseFloat(p.price)||0); }).filter(function(v){ return v > 0; }).sort(function(a,b){ return a-b; });
+  var nice = function(n){ return n >= 100 ? Math.round(n/10)*10 : Math.round(n); };
+  var q = function(r){ return lows.length ? nice(lows[Math.min(lows.length-1, Math.floor(lows.length*r))]) : 0; };
+  var cuts = [q(.25), q(.5), q(.75)].filter(function(v,i,arr){ return v > f.min && v < f.max && arr.indexOf(v) === i; });
+  var bnd = [f.min].concat(cuts, [f.max]);
+  var brackets = bnd.slice(0,-1).map(function(lo,i){
+    var hi = bnd[i+1], first = i === 0, last = i === bnd.length-2;
+    var n = lows.filter(function(v){ return (first || v >= lo) && (last || v < hi); }).length;
+    var bmin = first ? null : lo, bmax = last ? null : hi;
+    var on = FACETS.min === bmin && FACETS.max === bmax && (bmin != null || bmax != null);
+    var label = first ? 'moins de ' + hi + ' €' : last ? 'plus de ' + lo + ' €' : lo + ' € – ' + hi + ' €';
+    return n ? '<label class="opt"><input type="checkbox" ' + (on?'checked ':'') + 'onchange="setPriceBracket(' + bmin + ',' + bmax + ',this.checked)"><i class="cb" aria-hidden="true"></i><span class="opt-label">' + label + '</span><span class="opt-n">' + n + '</span></label>' : '';
+  }).join('');
+  var vMin = FACETS.min != null ? FACETS.min : f.min, vMax = FACETS.max != null ? FACETS.max : f.max;
+  var price = '<div class="dual"><div class="dual-track"><i id="dualFill"></i></div>'
+    + '<input type="range" id="rMin" min="' + f.min + '" max="' + f.max + '" value="' + vMin + '" aria-label="Prix minimum" oninput="dualInput(\'min\')" onchange="applyPriceRange()">'
+    + '<input type="range" id="rMax" min="' + f.min + '" max="' + f.max + '" value="' + vMax + '" aria-label="Prix maximum" oninput="dualInput(\'max\')" onchange="applyPriceRange()"></div>'
+    + '<div class="range-row">'
+    + '<label class="pin"><input class="range-in" id="fMin" type="number" placeholder="' + f.min + '" value="' + (FACETS.min!=null?FACETS.min:'') + '" aria-label="Prix minimum"><span>€</span></label>'
     + '<span class="range-sep">–</span>'
-    + '<input class="range-in" id="fMax" type="number" placeholder="' + f.max + '" value="' + (FACETS.max!=null?FACETS.max:'') + '" aria-label="Prix maximum">'
+    + '<label class="pin"><input class="range-in" id="fMax" type="number" placeholder="' + f.max + '" value="' + (FACETS.max!=null?FACETS.max:'') + '" aria-label="Prix maximum"><span>€</span></label>'
     + '<button class="range-go" onclick="applyPriceRange()" aria-label="Appliquer">' + ICO.arrow + '</button>'
     + '</div>'
-    + '<input class="range-slider" type="range" min="' + f.min + '" max="' + f.max + '" '
-    + 'value="' + (FACETS.max!=null?FACETS.max:f.max) + '" oninput="document.getElementById(\'fMax\').value=this.value" onchange="applyPriceRange()">';
+    + (cuts.length ? '<div class="brackets">' + brackets + '</div>' : '');
 
   var bList = f.brands.filter(function(e){ return !BRAND_Q || e[0].toLowerCase().indexOf(BRAND_Q) !== -1; });
   var bShown = BRAND_SHOW_ALL ? bList : bList.slice(0,8);
@@ -2989,30 +3006,57 @@ function renderFacets(){
 
   var offers = [3,4,5].map(function(n){
     return '<label class="opt"><input type="radio" name="fOffers" ' + (FACETS.minOffers===n?'checked ':'')
-      + 'onchange="FACETS.minOffers=' + n + ';applyFacets()"><span class="opt-label">' + n + ' marchands ou plus</span></label>';
+      + 'onchange="FACETS.minOffers=' + n + ';applyFacets()"><i class="cb rd" aria-hidden="true"></i><span class="opt-label">' + n + ' marchands ou plus</span></label>';
   }).join('')
   + '<label class="opt"><input type="radio" name="fOffers" ' + (!FACETS.minOffers?'checked ':'')
-  + 'onchange="FACETS.minOffers=0;applyFacets()"><span class="opt-label">Tous</span></label>';
+  + 'onchange="FACETS.minOffers=0;applyFacets()"><i class="cb rd" aria-hidden="true"></i><span class="opt-label">Tous</span></label>';
 
   var types = {};
   allResults.forEach(function(p) { var type = p.product_type || 'other'; types[type] = (types[type] || 0) + 1; });
   var typeOptions = Object.entries(types).sort(function(a,b){return b[1]-a[1];}).map(function(e){return optHTML('types', e[0], e[1], FACETS.types.has(e[0]), productTypeLabel(e[0]));}).join('');
-  el.innerHTML =
-      (Object.keys(types).length > 1 ? facetBlock('type', 'Type de produit', '<small>Parmi les résultats affichés</small>' + typeOptions) : '')
+  var topTypes = Object.entries(types).sort(function(a,b){return b[1]-a[1];}).slice(0,3);
+  var often = Object.keys(types).length > 1 ? '<div class="often"><h3>Souvent recherché</h3>' + topTypes.map(function(e){
+    var sel = FACETS.types.has(e[0]);
+    return '<button type="button" class="often-card' + (sel?' on':'') + '" onclick="toggleFacet(\'types\',\'' + String(e[0]).replace(/'/g,"\\'") + '\',' + !sel + ');renderFacets()"><span>' + escHtml(productTypeLabel(e[0])) + '</span><small>' + e[1] + ' produit' + (e[1]>1?'s':'') + '</small></button>';
+  }).join('') + '</div>' : '';
+  el.innerHTML = '<div class="facets-top"><strong>Filtres</strong><button type="button" onclick="clearFacets()">Tout effacer</button></div>' + often +
+      (Object.keys(types).length > 1 ? facetBlock('type', 'Type de produit', typeOptions) : '')
     + facetBlock('price', 'Prix', price)
     + facetBlock('brand', 'Marque', brand)
     + facetBlock('merchant', 'Marchand', merch)
     + facetBlock('offers', 'Nombre de marchands', offers);
+  paintDual();
 }
 
 function toggleFacetPanel(id){
-  FACET_OPEN[id] = FACET_OPEN[id] === false;
   var el = document.getElementById('facet-' + id);
-  if (el) el.classList.toggle('closed');
+  if (!el) return;
+  el.classList.toggle('closed');
+  var open = !el.classList.contains('closed');
+  if (window.matchMedia && matchMedia('(max-width:900px)').matches) FACET_OPEN['m_' + id] = open; else FACET_OPEN[id] = open;
 }
 function toggleFacet(kind, value, on){
   if (on) FACETS[kind].add(value); else FACETS[kind].delete(value);
   applyFacets();
+}
+function setPriceBracket(mn, mx, on){
+  FACETS.min = on ? mn : null; FACETS.max = on ? mx : null;
+  renderFacets(); applyFacets();
+}
+function dualInput(which){
+  var a = document.getElementById('rMin'), b = document.getElementById('rMax');
+  if (!a || !b) return;
+  if (+a.value > +b.value) { if (which === 'min') a.value = b.value; else b.value = a.value; }
+  document.getElementById('fMin').value = +a.value > +a.min ? a.value : '';
+  document.getElementById('fMax').value = +b.value < +b.max ? b.value : '';
+  paintDual();
+}
+function paintDual(){
+  var a = document.getElementById('rMin'), b = document.getElementById('rMax'), f = document.getElementById('dualFill');
+  if (!a || !b || !f) return;
+  var lo = +a.min, span = Math.max(1, +a.max - lo);
+  f.style.left = ((+a.value - lo) / span * 100) + '%';
+  f.style.right = (100 - (+b.value - lo) / span * 100) + '%';
 }
 function applyPriceRange(){
   var mn = parseFloat(document.getElementById('fMin').value);
