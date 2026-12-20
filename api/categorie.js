@@ -129,7 +129,7 @@ export function pageHtml({ category, products, total, page = 1, pages = 1 }) {
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Outfit:wght@900&family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700;12..96,800&display=swap" rel="stylesheet">
 <script>try{document.documentElement.setAttribute('data-theme',localStorage.getItem('hf_theme')||'dark')}catch(e){}</script>
-<link rel="stylesheet" href="/assets/hifind-category.css?v=20261220h"><link rel="stylesheet" href="/assets/hifind-nav.css?v=20261220i">
+<link rel="stylesheet" href="/assets/hifind-category.css?v=20261220j"><link rel="stylesheet" href="/assets/hifind-nav.css?v=20261220i">
 </head><body>
 <nav><div class="nav-inner">
 <a class="nav-logo" href="/" aria-label="HiFind, accueil"><img class="logo-img" src="/assets/hifind-logo-dark.png" alt="HiFind" width="103" height="40"><img class="logo-img logo-light" src="/assets/hifind-logo-light.png" alt="" aria-hidden="true" width="103" height="40"></a>
@@ -168,7 +168,7 @@ const brs=()=>$$('input[data-bracket]:checked').map(i=>[+i.dataset.lo,+i.dataset
 const priceLo=()=>{const v=parseFloat(pmin.value);return isNaN(v)?null:v},priceHi=()=>{const v=parseFloat(pmax.value);return isNaN(v)?null:v};
 function paintSlider(){const a=+rMin.value,b=+rMax.value,span=Math.max(1,HI-LO);fill.style.left=((a-LO)/span*100)+'%';fill.style.right=(100-(b-LO)/span*100)+'%'}
 function render(){const q=search.value.trim().toLowerCase(),types=checked('type'),brands=checked('brand'),lo=priceLo(),hi=priceHi(),B=brs(),mo=+($('input[name=minOffers]:checked')||{value:0}).value;
-let v=cards.filter(c=>{const pr=+c.dataset.price;return(!types.length||types.includes(c.dataset.type))&&(!brands.length||brands.includes(c.dataset.brand))&&(lo===null||pr>=lo)&&(hi===null||pr<=hi)&&(!B.length||B.some(r=>pr>=r[0]&&pr<r[1]))&&+c.dataset.offers>=mo&&(!q||c.dataset.title.includes(q))});
+let v=cards.filter(c=>{const pr=+c.dataset.price;return !c.dataset.broken&&(!types.length||types.includes(c.dataset.type))&&(!brands.length||brands.includes(c.dataset.brand))&&(lo===null||pr>=lo)&&(hi===null||pr<=hi)&&(!B.length||B.some(r=>pr>=r[0]&&pr<r[1]))&&+c.dataset.offers>=mo&&(!q||c.dataset.title.includes(q))});
 const k=sort.value;v.sort((a,b)=>k==='price'?+a.dataset.price-+b.dataset.price:k==='priceDesc'?+b.dataset.price-+a.dataset.price:k==='offers'?+b.dataset.offers-+a.dataset.offers:k==='spread'?+b.dataset.spread-+a.dataset.spread:+a.dataset.rank-+b.dataset.rank);
 cards.forEach(c=>c.hidden=true);v.forEach(c=>{c.hidden=false;grid.appendChild(c)});count.textContent=v.length;empty.style.display=v.length?'none':'block';paintSlider();renderChips()}
 function renderChips(){const list=[];
@@ -187,7 +187,7 @@ rMax.addEventListener('input',()=>{if(+rMax.value<+rMin.value)rMax.value=rMin.va
 $$('#facets input[type=checkbox],#facets input[type=radio],#catalogueSearch,#catalogueSort').forEach(e=>{e.addEventListener('input',render);e.addEventListener('change',render)});
 $$('.fmore').forEach(b=>b.addEventListener('click',()=>{const open=b.dataset.open!=='1';b.dataset.open=open?'1':'';b.parentElement.querySelectorAll('.fopt.more').forEach(l=>l.hidden=!open);b.textContent=open?'– Voir moins':'+ Voir tout'}));
 const bs=$('#brandSearch');if(bs)bs.addEventListener('input',()=>{const t=bs.value.trim().toLowerCase();$$('#brandList .fopt').forEach(l=>{const m=!t||l.textContent.toLowerCase().includes(t);l.hidden=t?!m:l.classList.contains('more')&&$('#brandList .fmore').dataset.open!=='1'});$('#brandList .fmore').hidden=!!t});
-$$('.often-card').forEach(b=>b.addEventListener('click',()=>{const i=$$('input[data-facet="type"]').find(x=>x.value===b.dataset.often);if(i){i.checked=!i.checked;render()}}));$('#resetFilters').addEventListener('click',reset);const go=$('#priceGo');if(go)go.addEventListener('click',()=>{if(+rMin.value>LO)pmin.value=rMin.value;if(+rMax.value<HI)pmax.value=rMax.value;render()});
+$$('.often-card').forEach(b=>b.addEventListener('click',()=>{const i=$$('input[data-facet="type"]').find(x=>x.value===b.dataset.often);if(i){i.checked=!i.checked;render()}}));grid.addEventListener('error',e=>{const c=e.target.closest&&e.target.closest('.product');if(c){c.dataset.broken='1';render()}},true);grid.addEventListener('load',e=>{const i=e.target,c=i.closest&&i.closest('.product');if(c&&i.tagName==='IMG'&&i.naturalWidth<=80&&i.naturalHeight<=80){c.dataset.broken='1';render()}},true);cards.forEach(c=>{const i=c.querySelector('img');if(i&&i.complete&&(i.naturalWidth===0||(i.naturalWidth<=80&&i.naturalHeight<=80))){c.dataset.broken='1'}});$('#resetFilters').addEventListener('click',reset);const go=$('#priceGo');if(go)go.addEventListener('click',()=>{if(+rMin.value>LO)pmin.value=rMin.value;if(+rMax.value<HI)pmax.value=rMax.value;render()});
 document.addEventListener('click',e=>{const m=$('.nav-menu');if(m&&!e.target.closest('.nav-menu'))m.open=false});document.addEventListener('keydown',e=>{if(e.key==='Escape'){const m=$('.nav-menu');if(m)m.open=false}});$('#themeBtn').addEventListener('click',()=>{const t=document.documentElement.getAttribute('data-theme')==='dark'?'light':'dark';document.documentElement.setAttribute('data-theme',t);try{localStorage.setItem('hf_theme',t)}catch(e){}});if(matchMedia('(max-width:1000px)').matches)$$('#facets details').forEach(d=>d.open=false);paintSlider();})();</script></body></html>`;
 }
 
@@ -207,6 +207,10 @@ export default async function handler(req, res) {
     if (page > pages) return res.status(404).send('Page de catégorie introuvable');
     let products = await groupWithOffers(client, candidates.rows);
     if (category !== 'innovations') products = products.filter(p => p.category === category);
+    // Une fiche sans visuel n'a pas sa place dans une grille : on reprend l'image d'une autre offre, sinon on l'écarte.
+    products = products.map(p => p.image_url ? p : { ...p, image_url: (p.ean_offers || []).map(o => o.image_url).find(Boolean) || null });
+    const withImage = products.filter(p => p.image_url);
+    if (withImage.length >= Math.min(limit, 12)) products = withImage;
     products = products.slice(0, limit);
     res.setHeader('Content-Type', 'text/html; charset=utf-8');
     res.setHeader('Cache-Control', 'public, s-maxage=300, stale-while-revalidate=1800');
