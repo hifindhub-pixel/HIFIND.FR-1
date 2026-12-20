@@ -271,3 +271,8 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,su
 @media(max-width:1000px){.cp-layout{grid-template-columns:1fr}.results{border-left:1px solid var(--fline);margin-top:1rem}}
 @media(max-width:600px){.grid{grid-template-columns:repeat(2,1fr)}.product:nth-child(3n){border-right:1px solid var(--fline)}.product:nth-child(2n){border-right:0}}
 .price-row .high{display:block;font-size:.74rem;color:var(--dim);margin-top:2px;text-transform:none;letter-spacing:0}
+.nav-inner{max-width:1200px}
+.facets{position:static;max-height:none;overflow:visible}
+.cp-layout{align-items:stretch}
+.facets{height:100%}
+@media(max-width:1000px){.facets{height:auto}}
