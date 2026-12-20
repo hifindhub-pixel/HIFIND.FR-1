@@ -193,3 +193,20 @@ test('CJ productFeeds : liste lue, erreur GraphQL remontée', async () => {
   await assert.rejects(fetchCjJoinedFeeds({ CJ_TOKEN: 't', CJ_PUBLISHER_ID: '1' }, ko), /Not authorized/);
   assert.deepEqual(await fetchCjJoinedFeeds({}, ok), []);
 });
+
+import { fetchAwin } from '../scripts/veille-annonceurs.js';
+
+test('Awin : AWIN_API_KEY essayé d’abord, AWIN_OAUTH_TOKEN en secours, jeton jamais dans l’erreur', async () => {
+  const seen = [];
+  const fake = async url => {
+    const token = new URL(url).searchParams.get('accessToken'); seen.push(token);
+    if (token === 'bon') return new Response(JSON.stringify([{ id: 5, name: 'X', primaryRegion: { countryCode: 'FR' } }]));
+    return new Response('no', { status: 401 });
+  };
+  assert.equal((await fetchAwin({ AWIN_API_KEY: 'bon', AWIN_OAUTH_TOKEN: 'vieux' }, fake)).length, 1);
+  assert.deepEqual(seen, ['bon']);
+  seen.length = 0;
+  assert.equal((await fetchAwin({ AWIN_API_KEY: 'faux', AWIN_OAUTH_TOKEN: 'bon' }, fake)).length, 1);
+  assert.deepEqual(seen, ['faux', 'bon']);
+  await assert.rejects(fetchAwin({ AWIN_API_KEY: 'secret-123' }, fake), e => /HTTP 401/.test(e.message) && !e.message.includes('secret-123'));
+});

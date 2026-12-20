@@ -9,7 +9,8 @@
 // l'interface de chaque réseau, par un humain (CGU des réseaux).
 //
 // Variables (mêmes secrets que sync.yml / discover-feeds.yml) :
-//   AWIN_OAUTH_TOKEN (ou à défaut AWIN_API_KEY), AWIN_PUBLISHER_ID
+//   AWIN_API_KEY (API éditeur ; AWIN_OAUTH_TOKEN en secours), AWIN_FEED_LIST_KEY
+//   (liste des flux), AWIN_PUBLISHER_ID
 //   CJ_TOKEN, CJ_PUBLISHER_ID
 //   VEILLE_MEMORY_FILE  mémoire des annonceurs déjà vus (défaut veille-memory/seen.json)
 //   GITHUB_TOKEN, GITHUB_REPOSITORY   ouverture d'une issue (facultatif)
@@ -34,14 +35,22 @@ const EAN_SAMPLE = 300;      // produits lus par flux pour mesurer les EAN
 const MAX_FEED_CHECKS = 30; // flux examinés au maximum par passage
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
-async function fetchAwin(env) {
-  const token = env.AWIN_OAUTH_TOKEN || env.AWIN_API_KEY;
+// Jeton de l'API éditeur Awin : AWIN_API_KEY dans ce dépôt (le même que
+// list-merchants.js) ; AWIN_OAUTH_TOKEN, plus ancien, n'est essayé qu'ensuite.
+export async function fetchAwin(env, fetchImpl = fetch) {
   const publisherId = env.AWIN_PUBLISHER_ID || '2855063';
-  if (!token) throw new Error('Awin : AWIN_OAUTH_TOKEN manquant');
-  const url = `https://api.awin.com/publishers/${publisherId}/programmes?relationship=notjoined&countryCode=FR`;
-  const res = await fetch(url, { headers: { Authorization: `Bearer ${token}` }, signal: AbortSignal.timeout(TIMEOUT_MS) });
-  if (!res.ok) { await res.body?.cancel(); throw new Error(`Awin : HTTP ${res.status} (jeton API Awin à vérifier sur ui.awin.com/awin-api)`); }
-  return parseAwinProgrammes(await res.json(), publisherId);
+  const tokens = [env.AWIN_API_KEY, env.AWIN_OAUTH_TOKEN].filter(Boolean);
+  if (!tokens.length) throw new Error('Awin : AWIN_API_KEY manquant');
+  let status = 0;
+  for (const token of [...new Set(tokens)]) {
+    const url = `https://api.awin.com/publishers/${publisherId}/programmes?relationship=notjoined&countryCode=FR&accessToken=${encodeURIComponent(token)}`;
+    const res = await fetchImpl(url, { signal: AbortSignal.timeout(TIMEOUT_MS) });
+    if (res.ok) return parseAwinProgrammes(await res.json(), publisherId);
+    status = res.status;
+    await res.body?.cancel();
+    if (status !== 401 && status !== 403) break;
+  }
+  throw new Error(`Awin : HTTP ${status} (AWIN_API_KEY refusé : jeton à vérifier sur ui.awin.com/awin-api)`);
 }
 
 async function fetchCj(env) {
@@ -219,8 +228,9 @@ export async function runVeille(env = process.env) {
   // Liste des flux Awin chargée une seule fois (clé des flux AWIN_API_KEY) :
   // sert à la vérification EAN et à repérer les programmes rejoints.
   let awinRows = null;
-  if (env.AWIN_API_KEY) {
-    try { awinRows = await loadAwinFeedList({ apiKey: env.AWIN_API_KEY, feeds: parseJsonList(env.AWIN_FEEDS) }); }
+  const feedListKey = env.AWIN_FEED_LIST_KEY || env.AWIN_API_KEY;
+  if (feedListKey) {
+    try { awinRows = await loadAwinFeedList({ apiKey: feedListKey, feeds: parseJsonList(env.AWIN_FEEDS) }); }
     catch (e) { stats.errors.push('Liste des flux Awin indisponible : ' + e.message); }
   }
   await enrichAwin(shortlist, env, awinRows ? { loadList: async () => awinRows } : {});
