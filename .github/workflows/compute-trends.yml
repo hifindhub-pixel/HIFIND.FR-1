@@ -1,0 +1,24 @@
+name: Compute Trends
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '20 */3 * * *'
+  workflow_run:
+    workflows: ['Sync Products', 'Capture Price History']
+    types: [completed]
+
+jobs:
+  trends:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - run: npm install pg
+      - name: Recalculer le score tendance
+        env:
+          NEON_URL: ${{ secrets.NEON_URL }}
+        run: node scripts/compute-trends.js

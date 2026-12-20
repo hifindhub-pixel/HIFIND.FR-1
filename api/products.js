@@ -9,6 +9,7 @@ import { computePriceInsights } from '../scripts/lib/price-insights.js';
 import { productDisplayTitle } from '../scripts/lib/product-display-title.js';
 import { rankSearchResults } from '../scripts/lib/search-ranking.js';
 import { ENGAGEMENT_DECAY_SQL, engagementTrendSql } from '../scripts/lib/trend-ranking.js';
+import { diversify } from '../scripts/lib/market-trend.js';
 
 const AFFILAE_PROFILE_ID = '69c1bc52b682a8edf3205672';
 
@@ -129,7 +130,6 @@ const ACCESSORY_EANS_SQL = `
 `;
 
 const MARKET_INTEREST_SQL = `CASE
-  WHEN accessory.ean IS NOT NULL THEN -100
   WHEN lower(p.title) ~ '(iphone [0-9]|galaxy [asz][0-9]|google pixel [0-9]|pixel [0-9]|redmi note [0-9]|smartphone .{0,20}(go|5g|4g))' THEN 40
   WHEN lower(p.title) ~ '(playstation 5|ps5 slim|xbox series [xs]|nintendo switch (2|oled))' THEN 34
   WHEN lower(p.title) ~ '(airpods|ecouteurs|casque audio|montre connectee|smartwatch|aspirateur robot|air ?fryer)' THEN 24
@@ -147,14 +147,19 @@ export async function rankedCandidates(client, { category = '', limit = 90, offs
   // after pagination, rather than carrying them through the catalogue sort.
   // Materialize each score once and count the representative set separately
   // so the page does not require a full-width COUNT window.
-  const baseCte = `WITH representatives AS MATERIALIZED (
+  // Le score marché (table product_trend, recalculée toutes les 3 h) domine ;
+  // les mots-clés ne servent plus que d'appoint et à écarter les accessoires.
+  const baseCte = withTrend => `WITH representatives AS MATERIALIZED (
       SELECT DISTINCT ON (p.ean) p.id, p.ean, p.title, p.updated_at
       FROM products p
       WHERE ${MULTI_VENDOR_WHERE} AND ${filter}
       ORDER BY p.ean, p.price ASC, p.id ASC
     ), accessory_eans AS MATERIALIZED (${ACCESSORY_EANS_SQL}), candidates AS MATERIALIZED (
-      SELECT p.id, p.ean, p.updated_at, ${MARKET_INTEREST_SQL} AS market_interest
+      SELECT p.id, p.ean, p.updated_at,
+        (CASE WHEN accessory.ean IS NOT NULL THEN -100 ELSE (${MARKET_INTEREST_SQL}) * 0.5 END
+          ${withTrend ? '+ COALESCE(trend.score, 0)' : ''}) AS market_interest
       FROM representatives p LEFT JOIN accessory_eans accessory ON accessory.ean = p.ean
+      ${withTrend ? 'LEFT JOIN product_trend trend ON trend.ean = p.ean' : ''}
     )`;
 
   const hydratePage = sql => `WITH ranked_page AS MATERIALIZED (${sql})
@@ -165,8 +170,8 @@ export async function rankedCandidates(client, { category = '', limit = 90, offs
     LEFT JOIN programs pr ON pr.id = p.program_id
     ORDER BY ranked_page.trend_score DESC, ranked_page.updated_at DESC NULLS LAST, ranked_page.ean`;
 
-  try {
-    return await client.query(hydratePage(`${baseCte}, engagement AS (${ENGAGEMENT_DECAY_SQL})
+  const run = (withTrend, withEngagement) => client.query(hydratePage(withEngagement
+    ? `${baseCte(withTrend)}, engagement AS (${ENGAGEMENT_DECAY_SQL})
       SELECT candidates.*,
         COALESCE(engagement.trend_views,0) AS trend_views,
         COALESCE(engagement.trend_clicks,0) AS trend_clicks,
@@ -174,16 +179,19 @@ export async function rankedCandidates(client, { category = '', limit = 90, offs
         (SELECT COUNT(*) FROM representatives) AS total_count
       FROM candidates LEFT JOIN engagement USING (ean)
       ORDER BY trend_score DESC, candidates.updated_at DESC NULLS LAST, candidates.ean
-      LIMIT $${limitIndex} OFFSET $${offsetIndex}`), args);
-  } catch (error) {
-    if (error.code !== '42P01') throw error;
-    return client.query(hydratePage(`${baseCte}
+      LIMIT $${limitIndex} OFFSET $${offsetIndex}`
+    : `${baseCte(withTrend)}
       SELECT candidates.*, 0 AS trend_views, 0 AS trend_clicks,
         candidates.market_interest AS trend_score, (SELECT COUNT(*) FROM representatives) AS total_count
       FROM candidates
       ORDER BY trend_score DESC, candidates.updated_at DESC NULLS LAST, candidates.ean
       LIMIT $${limitIndex} OFFSET $${offsetIndex}`), args);
+
+  for (const [withTrend, withEngagement] of [[true, true], [false, true], [false, false]]) {
+    try { return await run(withTrend, withEngagement); }
+    catch (error) { if (error.code !== '42P01') throw error; }
   }
+  return { rows: [] };
 }
 
 const INCOMPATIBLE = {
@@ -641,7 +649,7 @@ export default async function handler(req, res) {
         if (selectedCategory && selectedCategory !== 'innovations') {
           rows = rows.filter(p => p.category === selectedCategory);
         }
-        rows = rows.sort((a,b) => (b.trend_score || 0) - (a.trend_score || 0)).slice(0, limitN);
+        rows = diversify(rows.sort((a,b) => (b.trend_score || 0) - (a.trend_score || 0))).slice(0, limitN);
       } else if (selectedCategory && selectedCategory !== 'innovations') {
         const r2 = await client.query(`
           SELECT p.*, pr.title as program_title FROM products p

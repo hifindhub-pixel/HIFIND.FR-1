@@ -1,4 +1,5 @@
 import { getPool, groupWithOffers, rankedCandidates } from './products.js';
+import { diversify } from '../scripts/lib/market-trend.js';
 
 export const SITE_URL = 'https://hifind.fr';
 export const CATEGORY_META = {
@@ -211,7 +212,7 @@ export default async function handler(req, res) {
     products = products.map(p => p.image_url ? p : { ...p, image_url: (p.ean_offers || []).map(o => o.image_url).find(Boolean) || null });
     const withImage = products.filter(p => p.image_url);
     if (withImage.length >= Math.min(limit, 12)) products = withImage;
-    products = products.slice(0, limit);
+    products = diversify(products).slice(0, limit);
     res.setHeader('Content-Type', 'text/html; charset=utf-8');
     res.setHeader('Cache-Control', 'public, s-maxage=300, stale-while-revalidate=1800');
     return res.status(200).send(pageHtml({ category, products, total, page, pages }));
