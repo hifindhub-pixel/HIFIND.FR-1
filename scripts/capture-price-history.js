@@ -51,13 +51,16 @@ try {
        -- Un point hebdomadaire suffit pour etablir la stabilite sans creer
        -- des millions de lignes quotidiennes inutiles.
        OR l.observed_at < NOW() - INTERVAL '7 days'
+       -- Seul un changement du meilleur prix (celui de la courbe et des
+       -- alertes) crée un point. La moyenne, le maximum et le nombre de
+       -- marchands bougent presque chaque nuit avec la sélection des offres :
+       -- les suivre ajoutait ~60 000 lignes (~10 Mo) par jour et saturait
+       -- la base Neon. Ils restent enregistrés à chaque point créé.
        OR c.min_price IS DISTINCT FROM l.min_price
-       OR c.avg_price IS DISTINCT FROM l.avg_price
-       OR c.max_price IS DISTINCT FROM l.max_price
-       OR c.merchant_count IS DISTINCT FROM l.merchant_count
     RETURNING ean
   `);
-  const deleted = await client.query(`DELETE FROM price_history WHERE observed_at < NOW() - INTERVAL '365 days'`);
+  // 6 mois d'historique : suffisant pour la courbe et le « prix bas sur 6 mois ».
+  const deleted = await client.query(`DELETE FROM price_history WHERE observed_at < NOW() - INTERVAL '180 days'`);
   console.log(`Price history: ${result.rowCount} changements enregistrés, ${deleted.rowCount} anciennes observations supprimées.`);
 } finally {
   await client.end();
