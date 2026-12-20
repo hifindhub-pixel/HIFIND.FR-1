@@ -56,12 +56,11 @@ export function productCard(product, rank = -1, page = 1) {
   return `<a class="product" href="${esc(productUrl(product))}" data-title="${esc(searchText)}" data-brand="${esc(product.brand || '')}" data-type="${esc(type)}" data-price="${low}" data-offers="${count}" data-spread="${spread}" data-rank="${rank}">
     <div class="product-image">${image}${badge}</div>
     <div class="product-body">
-      ${product.brand ? `<div class="brand">${esc(product.brand)}</div>` : ''}
-      <h2>${esc(product.title)}</h2>
+      <h2>${esc(product.brand && !String(product.title).toLowerCase().startsWith(String(product.brand).toLowerCase()) ? product.brand + ' ' : '')}${esc(product.title)}</h2>
       ${product.description ? `<p class="specs">${esc(String(product.description).slice(0, 140))}</p>` : ''}
-      <div class="price-row"><div><small>À partir de</small><strong>${fmt(low)}</strong></div>${high > low ? `<div class="high">jusqu’à ${fmt(high)}</div>` : ''}</div>
-      <div class="offer-meta"><span>${count} marchand${count > 1 ? 's' : ''} comparé${count > 1 ? 's' : ''}</span>${spread ? `<span>${spread} % d’écart</span>` : ''}</div>
-      <div class="card-foot"><span>${esc(type)}</span><b>Détails du produit <i>›</i></b></div>
+      <div class="offers-n">${count} marchand${count > 1 ? 's' : ''} comparé${count > 1 ? 's' : ''}${spread ? ` · ${spread} % d’écart` : ''}</div>
+      <div class="price-row"><span>à partir de</span> <strong>${fmt(low)}</strong>${high > low ? `<small class="high">jusqu’à ${fmt(high)}</small>` : ''}</div>
+      <div class="card-foot"><b>Détails du produit</b></div>
     </div>
   </a>`;
 }
@@ -108,6 +107,20 @@ export function pageHtml({ category, products, total, page = 1, pages = 1 }) {
   const sortedTypes = [...types.entries()].sort((a, b) => b[1] - a[1]);
   const minP = lows.length ? Math.floor(lows[0]) : 0;
   const maxP = lows.length ? Math.ceil(lows.at(-1)) : 0;
+  const roundNice = n => n >= 100 ? Math.round(n / 10) * 10 : Math.round(n);
+  const q = f => lows.length ? roundNice(lows[Math.min(lows.length - 1, Math.floor(lows.length * f))]) : 0;
+  const cuts = [...new Set([q(.25), q(.5), q(.75)])].filter(v => v > minP && v < maxP);
+  const bounds = [minP, ...cuts, maxP];
+  const brackets = bounds.slice(0, -1).map((lo, i) => {
+    const hi = bounds[i + 1], first = i === 0, last = i === bounds.length - 2;
+    const n = lows.filter(v => (first || v >= lo) && (last || v < hi)).length;
+    const label = first ? `moins de ${hi} €` : last ? `plus de ${lo} €` : `${lo} € – ${hi} €`;
+    return { lo: first ? 0 : lo, hi: last ? 1e9 : hi, label, n };
+  }).filter(b => b.n > 0);
+  const limited = (name, entries, max) => {
+    const rows = entries.map(([label, count], i) => `<label class="fopt${i >= max ? ' more' : ''}"${i >= max ? ' hidden' : ''}><input type="checkbox" data-facet="${name}" value="${esc(label)}"><i class="cb" aria-hidden="true"></i><span>${esc(label)}</span><em>${count}</em></label>`).join('');
+    return rows + (entries.length > max ? `<button type="button" class="fmore" data-more="${name}">+ Voir tout (${entries.length})</button>` : '');
+  };
   const checkList = (name, entries) => entries.map(([label, count]) => `<label class="fopt"><input type="checkbox" data-facet="${name}" value="${esc(label)}"><span>${esc(label)}</span><em>${count}</em></label>`).join('');
   return `<!doctype html><html lang="fr" data-theme="dark"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${esc(title)}</title><meta name="description" content="${esc(description)}"><link rel="canonical" href="${canonical}">${previous ? `<link rel="prev" href="${previous}">` : ''}${next ? `<link rel="next" href="${next}">` : ''}
@@ -133,26 +146,51 @@ export function pageHtml({ category, products, total, page = 1, pages = 1 }) {
 </header>
 <div class="cp-layout">
 <aside class="facets" id="facets" aria-label="Filtres">
-<div class="facets-top"><strong>Filtres</strong><button type="button" id="resetFilters">Réinitialiser</button></div>
-${sortedTypes.length > 1 ? `<details class="facet" open><summary>Type de produit</summary><div class="fbody">${checkList('type', sortedTypes)}</div></details>` : ''}
-<details class="facet" open><summary>Prix</summary><div class="fbody"><div class="prange"><input type="number" id="priceMin" min="0" placeholder="${minP}" aria-label="Prix minimum"><span>–</span><input type="number" id="priceMax" min="0" placeholder="${maxP}" aria-label="Prix maximum"><b>€</b></div></div></details>
-${facetBrands.length > 1 ? `<details class="facet" open><summary>Marque</summary><div class="fbody">${checkList('brand', facetBrands.slice(0, 12))}</div></details>` : ''}
-<details class="facet" open><summary>Marchands comparés</summary><div class="fbody"><label class="fopt"><input type="radio" name="minOffers" value="0" checked><span>Tous</span></label><label class="fopt"><input type="radio" name="minOffers" value="3"><span>3 marchands ou plus</span></label><label class="fopt"><input type="radio" name="minOffers" value="5"><span>5 marchands ou plus</span></label></div></details>
+<div class="facets-top"><strong>Filtres <span class="fcount" id="fCount" hidden>0</span></strong><button type="button" id="resetFilters">Tout effacer</button></div>
+${sortedTypes.length > 1 ? `<div class="often"><h3>Souvent recherché</h3>${sortedTypes.slice(0, 3).map(([label, n]) => `<button type="button" class="often-card" data-often="${esc(label)}"><span>${esc(label)}</span><small>${n} produit${n > 1 ? 's' : ''}</small></button>`).join('')}</div>` : ''}
+<details class="facet" open><summary>Prix</summary><div class="fbody">
+<div class="dual" id="dual"><div class="dual-track"><i id="dualFill"></i></div><input type="range" id="rMin" min="${minP}" max="${maxP}" value="${minP}" step="1" aria-label="Prix minimum"><input type="range" id="rMax" min="${minP}" max="${maxP}" value="${maxP}" step="1" aria-label="Prix maximum"></div>
+<div class="prange"><label class="pin"><input type="number" id="priceMin" min="0" placeholder="${minP}" aria-label="Prix minimum"><span>€</span></label><b>–</b><label class="pin"><input type="number" id="priceMax" min="0" placeholder="${maxP}" aria-label="Prix maximum"><span>€</span></label><button type="button" class="pgo" id="priceGo" aria-label="Appliquer le prix"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m9 5 7 7-7 7"/></svg></button></div>
+${brackets.length > 1 ? `<div class="brackets">${brackets.map(b => `<label class="fopt"><input type="checkbox" data-bracket data-lo="${b.lo}" data-hi="${b.hi}"><i class="cb" aria-hidden="true"></i><span>${b.label}</span><em>${b.n}</em></label>`).join('')}</div>` : ''}
+</div></details>
+${sortedTypes.length > 1 ? `<details class="facet" open><summary>Type de produit</summary><div class="fbody">${limited('type', sortedTypes, 5)}</div></details>` : ''}
+${facetBrands.length > 1 ? `<details class="facet" open><summary>Marque</summary><div class="fbody">${facetBrands.length > 6 ? `<div class="fsearch"><input type="search" id="brandSearch" placeholder="Rechercher une marque…" aria-label="Rechercher une marque"></div>` : ''}<div id="brandList">${limited('brand', facetBrands, 6)}</div></div></details>` : ''}
+<details class="facet" open><summary>Marchands comparés</summary><div class="fbody"><label class="fopt"><input type="radio" name="minOffers" value="0" checked><i class="cb rd" aria-hidden="true"></i><span>Tous</span></label><label class="fopt"><input type="radio" name="minOffers" value="3"><i class="cb rd" aria-hidden="true"></i><span>3 marchands ou plus</span></label><label class="fopt"><input type="radio" name="minOffers" value="5"><i class="cb rd" aria-hidden="true"></i><span>5 marchands ou plus</span></label></div></details>
 </aside>
 <section class="results">
 <div class="toolbar"><div><h2>Les produits qui attirent le plus d’intérêt</h2><p><span id="visibleCount">${products.length}</span> références sur cette page · prix et disponibilité susceptibles d’évoluer</p></div><div class="tools"><input class="local-search" id="catalogueSearch" type="search" placeholder="Filtrer cette sélection…" aria-label="Filtrer les produits"><select class="sort" id="catalogueSort" aria-label="Trier les produits"><option value="rank">Popularité</option><option value="price">Prix croissant</option><option value="priceDesc">Prix décroissant</option><option value="offers">Nombre de marchands</option><option value="spread">Écart de prix</option></select></div></div>
+<div class="chips" id="activeChips" aria-live="polite"></div>
 <div class="grid" id="productGrid">${products.map((product,index) => productCard(product,index,page)).join('')}</div><div class="empty" id="emptyState">Aucun produit ne correspond à ces filtres sur cette page.</div>${pagination}
 </section></div></main>
 <footer class="cp-footer"><div><a class="nav-logo" href="/"><img class="logo-img" src="/assets/hifind-logo-dark.png" alt="HiFind" width="103" height="40"><img class="logo-img logo-light" src="/assets/hifind-logo-light.png" alt="" aria-hidden="true" width="103" height="40"></a><p>© ${new Date().getFullYear()} HiFind · Comparaison indépendante. Les achats sont réalisés sur le site du marchand.</p></div><div class="flinks"><a href="/tendances">Tendances</a><a href="/baisses-de-prix">Baisses de prix</a><a href="/marques">Marques</a><a href="/marchands">Marchands</a><a href="/mentions-legales.html">Mentions légales</a><a href="/cgu.html">CGU</a></div></footer>
-<script>(()=>{const $=s=>document.querySelector(s),grid=$('#productGrid'),cards=[...grid.querySelectorAll('.product')],search=$('#catalogueSearch'),sort=$('#catalogueSort'),count=$('#visibleCount'),empty=$('#emptyState'),pmin=$('#priceMin'),pmax=$('#priceMax');
-const checked=n=>[...document.querySelectorAll('input[data-facet="'+n+'"]:checked')].map(i=>i.value);
-function render(){const q=search.value.trim().toLowerCase(),types=checked('type'),brands=checked('brand'),lo=parseFloat(pmin.value),hi=parseFloat(pmax.value),mo=+(document.querySelector('input[name=minOffers]:checked')||{value:0}).value;
-let v=cards.filter(c=>(!types.length||types.includes(c.dataset.type))&&(!brands.length||brands.includes(c.dataset.brand))&&(isNaN(lo)||+c.dataset.price>=lo)&&(isNaN(hi)||+c.dataset.price<=hi)&&+c.dataset.offers>=mo&&(!q||c.dataset.title.includes(q)));
+<script>(()=>{const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)],grid=$('#productGrid'),cards=[...grid.querySelectorAll('.product')],search=$('#catalogueSearch'),sort=$('#catalogueSort'),count=$('#visibleCount'),empty=$('#emptyState'),pmin=$('#priceMin'),pmax=$('#priceMax'),rMin=$('#rMin'),rMax=$('#rMax'),fill=$('#dualFill'),chips=$('#activeChips'),fCount=$('#fCount');
+const LO=+rMin.min,HI=+rMax.max;
+const checked=n=>$$('input[data-facet="'+n+'"]:checked').map(i=>i.value);
+const brs=()=>$$('input[data-bracket]:checked').map(i=>[+i.dataset.lo,+i.dataset.hi]);
+const priceLo=()=>{const v=parseFloat(pmin.value);return isNaN(v)?null:v},priceHi=()=>{const v=parseFloat(pmax.value);return isNaN(v)?null:v};
+function paintSlider(){const a=+rMin.value,b=+rMax.value,span=Math.max(1,HI-LO);fill.style.left=((a-LO)/span*100)+'%';fill.style.right=(100-(b-LO)/span*100)+'%'}
+function render(){const q=search.value.trim().toLowerCase(),types=checked('type'),brands=checked('brand'),lo=priceLo(),hi=priceHi(),B=brs(),mo=+($('input[name=minOffers]:checked')||{value:0}).value;
+let v=cards.filter(c=>{const pr=+c.dataset.price;return(!types.length||types.includes(c.dataset.type))&&(!brands.length||brands.includes(c.dataset.brand))&&(lo===null||pr>=lo)&&(hi===null||pr<=hi)&&(!B.length||B.some(r=>pr>=r[0]&&pr<r[1]))&&+c.dataset.offers>=mo&&(!q||c.dataset.title.includes(q))});
 const k=sort.value;v.sort((a,b)=>k==='price'?+a.dataset.price-+b.dataset.price:k==='priceDesc'?+b.dataset.price-+a.dataset.price:k==='offers'?+b.dataset.offers-+a.dataset.offers:k==='spread'?+b.dataset.spread-+a.dataset.spread:+a.dataset.rank-+b.dataset.rank);
-cards.forEach(c=>c.hidden=true);v.forEach(c=>{c.hidden=false;grid.appendChild(c)});count.textContent=v.length;empty.style.display=v.length?'none':'block'}
-document.querySelectorAll('#facets input,#catalogueSearch,#catalogueSort').forEach(e=>{e.addEventListener('input',render);e.addEventListener('change',render)});
-$('#resetFilters').addEventListener('click',()=>{document.querySelectorAll('#facets input[type=checkbox]').forEach(i=>i.checked=false);document.querySelector('input[name=minOffers][value="0"]').checked=true;pmin.value=pmax.value=search.value='';sort.value='rank';render()});
-$('#themeBtn').addEventListener('click',()=>{const t=document.documentElement.getAttribute('data-theme')==='dark'?'light':'dark';document.documentElement.setAttribute('data-theme',t);try{localStorage.setItem('hf_theme',t)}catch(e){}});})();</script></body></html>`;
+cards.forEach(c=>c.hidden=true);v.forEach(c=>{c.hidden=false;grid.appendChild(c)});count.textContent=v.length;empty.style.display=v.length?'none':'block';paintSlider();renderChips()}
+function renderChips(){const list=[];
+$$('#facets input[data-facet]:checked').forEach(i=>list.push([i.value,()=>{i.checked=false}]));
+$$('input[data-bracket]:checked').forEach(i=>list.push([i.closest('label').querySelector('span').textContent,()=>{i.checked=false}]));
+const lo=priceLo(),hi=priceHi();if(lo!==null||hi!==null)list.push([(lo!==null?lo:LO)+' € – '+(hi!==null?hi:HI)+' €',()=>{pmin.value=pmax.value='';rMin.value=LO;rMax.value=HI}]);
+const mo=+($('input[name=minOffers]:checked')||{value:0}).value;if(mo)list.push([mo+' marchands ou plus',()=>{$('input[name=minOffers][value="0"]').checked=true}]);
+if(search.value.trim())list.push(['« '+search.value.trim()+' »',()=>{search.value=''}]);
+chips.textContent='';list.forEach(([label,undo])=>{const b=document.createElement('button');b.type='button';b.className='chip';b.textContent=label+' ';const x=document.createElement('span');x.setAttribute('aria-hidden','true');x.textContent='×';b.append(x);b.setAttribute('aria-label','Retirer le filtre '+label);b.addEventListener('click',()=>{undo();render()});chips.append(b)});
+if(list.length){const c=document.createElement('button');c.type='button';c.className='chip clear';c.textContent='Tout effacer';c.addEventListener('click',reset);chips.append(c)}
+fCount.hidden=!list.length;fCount.textContent=list.length}
+function reset(){$$('#facets input[type=checkbox]').forEach(i=>i.checked=false);$('input[name=minOffers][value="0"]').checked=true;pmin.value=pmax.value=search.value='';rMin.value=LO;rMax.value=HI;sort.value='rank';render()}
+rMin.addEventListener('input',()=>{if(+rMin.value>+rMax.value)rMin.value=rMax.value;pmin.value=+rMin.value>LO?rMin.value:'';render()});
+rMax.addEventListener('input',()=>{if(+rMax.value<+rMin.value)rMax.value=rMin.value;pmax.value=+rMax.value<HI?rMax.value:'';render()});
+[pmin,pmax].forEach(e=>e.addEventListener('input',()=>{const a=priceLo(),b=priceHi();rMin.value=a===null?LO:Math.min(Math.max(a,LO),HI);rMax.value=b===null?HI:Math.min(Math.max(b,LO),HI);render()}));
+$$('#facets input[type=checkbox],#facets input[type=radio],#catalogueSearch,#catalogueSort').forEach(e=>{e.addEventListener('input',render);e.addEventListener('change',render)});
+$$('.fmore').forEach(b=>b.addEventListener('click',()=>{const open=b.dataset.open!=='1';b.dataset.open=open?'1':'';b.parentElement.querySelectorAll('.fopt.more').forEach(l=>l.hidden=!open);b.textContent=open?'– Voir moins':'+ Voir tout'}));
+const bs=$('#brandSearch');if(bs)bs.addEventListener('input',()=>{const t=bs.value.trim().toLowerCase();$$('#brandList .fopt').forEach(l=>{const m=!t||l.textContent.toLowerCase().includes(t);l.hidden=t?!m:l.classList.contains('more')&&$('#brandList .fmore').dataset.open!=='1'});$('#brandList .fmore').hidden=!!t});
+$$('.often-card').forEach(b=>b.addEventListener('click',()=>{const i=$$('input[data-facet="type"]').find(x=>x.value===b.dataset.often);if(i){i.checked=!i.checked;render()}}));$('#resetFilters').addEventListener('click',reset);const go=$('#priceGo');if(go)go.addEventListener('click',()=>{if(+rMin.value>LO)pmin.value=rMin.value;if(+rMax.value<HI)pmax.value=rMax.value;render()});
+$('#themeBtn').addEventListener('click',()=>{const t=document.documentElement.getAttribute('data-theme')==='dark'?'light':'dark';document.documentElement.setAttribute('data-theme',t);try{localStorage.setItem('hf_theme',t)}catch(e){}});if(matchMedia('(max-width:1000px)').matches)$$('#facets details').forEach(d=>d.open=false);paintSlider();})();</script></body></html>`;
 }
 
 export default async function handler(req, res) {
