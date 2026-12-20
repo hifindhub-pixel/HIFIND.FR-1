@@ -59,9 +59,9 @@ export function productCard(product, rank = -1, page = 1) {
       ${product.brand ? `<div class="brand">${esc(product.brand)}</div>` : ''}
       <h2>${esc(product.title)}</h2>
       ${product.description ? `<p class="specs">${esc(String(product.description).slice(0, 140))}</p>` : ''}
-      <div class="price-row"><div><small>Dès</small><strong>${fmt(low)}</strong></div>${high > low ? `<div class="high">jusqu’à ${fmt(high)}</div>` : ''}</div>
+      <div class="price-row"><div><small>À partir de</small><strong>${fmt(low)}</strong></div>${high > low ? `<div class="high">jusqu’à ${fmt(high)}</div>` : ''}</div>
       <div class="offer-meta"><span>${count} marchand${count > 1 ? 's' : ''} comparé${count > 1 ? 's' : ''}</span>${spread ? `<span>${spread} % d’écart</span>` : ''}</div>
-      <div class="card-foot"><span>${esc(type)}</span><b>Comparer <i>→</i></b></div>
+      <div class="card-foot"><span>${esc(type)}</span><b>Détails du produit <i>›</i></b></div>
     </div>
   </a>`;
 }

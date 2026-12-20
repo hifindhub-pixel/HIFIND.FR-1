@@ -1,0 +1,80 @@
+/* HiFind — cartes produit (résultats, similaires, favoris) et fiche produit.
+   Structure comparateur (cellule image + prix « à partir de » + lien détails ; tableau d'offres lisible),
+   identité HiFind conservée. L'accueil n'est PAS concerné : tout est scopé hors #page-home. */
+
+.x-from,.card-more{display:none}
+
+/* ── Cartes produit hors accueil ── */
+#page-search .pgrid,#page-detail .pgrid,#page-favorites .pgrid{grid-template-columns:repeat(auto-fill,minmax(224px,1fr));gap:.8rem}
+:is(#page-search,#page-detail,#page-favorites) .card{border-radius:12px;background:var(--bg2);transform:none}
+:is(#page-search,#page-detail,#page-favorites) .card:hover{border-color:var(--coral);box-shadow:var(--shadow);transform:translateY(-2px)}
+:is(#page-search,#page-detail,#page-favorites) .pgrid .card-media{aspect-ratio:1/1;padding:0;display:block;background:#fff;border-bottom:1px solid var(--border);overflow:hidden}
+:is(#page-search,#page-detail,#page-favorites) .pgrid .card-media img{position:absolute;inset:0;width:100%;height:100%;max-width:none;max-height:none;padding:16px;box-sizing:border-box;object-fit:contain;mix-blend-mode:multiply;transition:transform .35s}
+:is(#page-search,#page-detail,#page-favorites) .card:hover .card-media img{transform:scale(1.04)}
+:is(#page-search,#page-detail,#page-favorites) .card-media>span:not(.card-flag){position:absolute;inset:0;display:grid;place-items:center}
+:is(#page-search,#page-detail,#page-favorites) .card-fav{width:34px;height:34px;border-radius:50%;top:.6rem;right:.6rem;background:#fff;box-shadow:0 1px 4px rgba(15,32,66,.18)}
+:is(#page-search,#page-detail,#page-favorites) .card-flag{top:.6rem;left:.6rem}
+:is(#page-search,#page-detail,#page-favorites) .pgrid .card-body{padding:.85rem .95rem .95rem;gap:.35rem}
+:is(#page-search,#page-detail,#page-favorites) .card-name{font-size:.95rem;font-weight:700;line-height:1.3;min-height:2.6em;-webkit-line-clamp:2}
+:is(#page-search,#page-detail,#page-favorites) .card-specs{font-size:.78rem;min-height:2.8em;-webkit-line-clamp:2}
+:is(#page-search,#page-detail,#page-favorites) .pgrid .spread{border-top:none;padding-top:.3rem}
+:is(#page-search,#page-detail,#page-favorites) .spread-track{display:none!important}
+:is(#page-search,#page-detail,#page-favorites) .card-meta{order:-1;margin:0 0 .3rem;font-size:.76rem}
+:is(#page-search,#page-detail,#page-favorites) .spread-low small{display:none}
+:is(#page-search,#page-detail,#page-favorites) .x-from{display:block;font-style:normal;font-family:Inter,sans-serif;font-size:.7rem;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--dim);margin-bottom:.15rem}
+:is(#page-search,#page-detail,#page-favorites) .spread-low{font-size:1.6rem;font-weight:850;color:var(--coral-text);letter-spacing:-.02em}
+:is(#page-search,#page-detail,#page-favorites) .card-more{display:flex;align-items:center;justify-content:space-between;margin-top:.55rem;padding-top:.6rem;border-top:1px solid var(--border);font-size:.8rem;font-weight:700;color:var(--coral-text)}
+:is(#page-search,#page-detail,#page-favorites) .card-more i{font-style:normal;font-size:1.1rem;transition:transform .2s}
+:is(#page-search,#page-detail,#page-favorites) .card:hover .card-more i{transform:translateX(3px)}
+
+/* vue liste */
+#page-search .plist .card-media{width:170px;aspect-ratio:1/1}
+#page-search .plist .card-more{display:none}
+
+/* ── Fiche produit ── */
+#page-detail .pd-layout{grid-template-columns:minmax(320px,.8fr) minmax(0,1.2fr);gap:2rem}
+#page-detail .pd-img-box{aspect-ratio:1/1;min-height:0;padding:0;border-radius:14px;background:#fff;box-shadow:none;border:1px solid var(--border);overflow:hidden}
+#page-detail .pd-img-box img{position:absolute;inset:0;width:100%;height:100%;max-height:none;padding:28px;box-sizing:border-box;object-fit:contain;mix-blend-mode:multiply}
+#page-detail .pd-img-box>span{position:absolute;inset:0;display:grid;place-items:center}
+#page-detail .pd-title{font-size:clamp(1.6rem,2.6vw,2.15rem);margin-bottom:.5rem}
+#page-detail .pd-hero{border-radius:12px;box-shadow:none;background:var(--bg2);border-color:var(--border2)}
+#page-detail .pd-hero-label{text-transform:none;letter-spacing:0;font-size:.8rem;font-weight:600}
+#page-detail .pd-hero-value{color:var(--coral-text);font-size:2.4rem}
+
+/* tableau « Comparer les prix » */
+#page-detail .pd-offers{margin-top:2rem}
+#page-detail .pd-offers-head{padding:1rem 1.15rem;margin:0;background:var(--bg3);border:1px solid var(--border);border-bottom:none;border-radius:14px 14px 0 0;align-items:center}
+#page-detail .pd-offers-title{font-family:'Bricolage Grotesque',Inter,sans-serif;font-size:1.35rem}
+#page-detail .pd-offers-head .pd-section-sub{display:none}
+.pd-offers-cols,.pd-offer-row{display:grid;grid-template-columns:minmax(200px,1.3fr) minmax(130px,.7fr) minmax(170px,1fr) 150px;gap:1rem;align-items:center}
+.pd-offers-cols{padding:.6rem 1.15rem;background:var(--bg2);border:1px solid var(--border);border-bottom:1px solid var(--border);font-size:.7rem;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--dim)}
+#page-detail .pd-offers-list{border-radius:0 0 14px 14px;border-top:none}
+#page-detail .pd-offer-row{padding:1rem 1.15rem}
+#page-detail .pd-offer-row.best{background:rgba(52,211,153,.07);box-shadow:inset 3px 0 0 var(--jade)}
+#page-detail .pd-offer-price{text-align:left;font-size:1.45rem;font-weight:850}
+#page-detail .pd-offer-row.best .pd-offer-price{color:var(--text)}
+#page-detail .pd-offer-ship .pd-offer-shipping{margin-top:.25rem;font-size:.78rem}
+#page-detail .pd-offer-ship .pd-offer-delivery{font-size:.74rem}
+#page-detail .pd-offer-btn{padding:.75rem 1rem;font-size:.84rem}
+#page-detail .pd-offer-btn.secondary{background:transparent;border:1.5px solid var(--coral);color:var(--coral-text)}
+#page-detail .pd-offer-btn.secondary:hover{background:rgba(255,107,107,.1)}
+#page-detail .pd-section-nav{margin-top:2rem}
+
+@media(max-width:860px){
+  #page-detail .pd-layout{grid-template-columns:1fr}
+  .pd-offers-cols{display:none}
+  #page-detail .pd-offers-head{border-bottom:1px solid var(--border);border-radius:14px 14px 0 0}
+  .pd-offer-row{grid-template-columns:1fr auto;gap:.6rem .8rem}
+  .pd-offer-merchant{grid-column:1/-1}
+  .pd-offer-ship{grid-column:1;grid-row:3}
+  .pd-offer-price{grid-column:1;grid-row:2}
+  .pd-offer-btn{grid-column:2;grid-row:2/4;align-self:center}
+}
+@media(max-width:600px){
+  :is(#page-search,#page-detail,#page-favorites) .pgrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:.6rem}
+  :is(#page-search,#page-detail,#page-favorites) .spread-low{font-size:1.25rem}
+  :is(#page-search,#page-detail,#page-favorites) .card-specs{display:none}
+}
+:is(#page-search,#page-detail,#page-favorites) .spread-high{text-decoration:none;font-size:.74rem}
+#page-detail .pd-offer-tag{display:block;width:fit-content;margin:.25rem 0}
+#page-detail .pd-offer-condition{display:inline-block;margin-top:.2rem}

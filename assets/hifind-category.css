@@ -141,3 +141,8 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,su
 [data-theme="light"] .logo-light{display:block}
 @media(max-width:600px){.logo-img{height:38px}}
 .cp-footer .logo-img{height:38px}
+
+/* Carte : prix « à partir de » mis en avant (même logique que les résultats de recherche) */
+.price-row strong{color:var(--coral-text)}
+.high{text-decoration:none}
+.pd-offer-tag{display:block;width:fit-content}
