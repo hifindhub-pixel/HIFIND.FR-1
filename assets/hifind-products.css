@@ -85,3 +85,23 @@
 #page-home .card-media>span:not(.card-flag){position:absolute;inset:0;display:grid;place-items:center}
 .pcard-img-col{position:relative;overflow:hidden;background:#fff}
 .pcard-img-col img{position:absolute;inset:0;width:100%!important;height:100%!important;padding:12px;box-sizing:border-box;object-fit:contain;mix-blend-mode:multiply}
+
+/* ── Bandeau des vendeurs : pastille logo toujours présente (initiale si pas de logo) ── */
+.marchand-item .m-logo{position:relative;display:inline-block;width:26px;height:26px;flex:none;border-radius:7px;overflow:hidden;background:#fff;border:1px solid var(--border2)}
+.marchand-item .m-logo b{position:absolute;inset:0;display:grid;place-items:center;font:800 .62rem/1 Inter,sans-serif;letter-spacing:.02em;color:#fff}
+.marchand-item .m-logo img{position:absolute;inset:0;width:100%!important;height:100%!important;padding:3px;box-sizing:border-box;object-fit:contain;background:#fff}
+
+/* ── Pied de page : logo HiFlight ── */
+.hf-logo-link{display:inline-flex!important;align-items:center;padding:6px 12px;border-radius:9px;background:#0b1220;border:1px solid var(--border2)}
+.hf-logo-link img{height:24px;width:auto;display:block}
+
+/* ── Icônes de catégories : pastille sobre, icône bi-ton ── */
+.cat-tile{display:flex;flex-direction:column;align-items:center}
+.cat-tile-icon{width:56px;height:56px;border-radius:15px;margin:0 auto .7rem;color:var(--coral-text);
+  background:linear-gradient(160deg,rgba(255,107,107,.16),rgba(255,107,107,.05));border:1px solid rgba(255,107,107,.22);
+  display:grid;place-items:center;transition:transform .25s cubic-bezier(.2,.8,.2,1),background .25s,border-color .25s}
+.cat-tile-icon svg{width:32px;height:32px;display:block}
+.cat-tile-icon svg [fill-opacity]{transition:fill-opacity .25s}
+.cat-tile:hover .cat-tile-icon{transform:translateY(-2px) scale(1.06);border-color:rgba(255,107,107,.5);background:linear-gradient(160deg,rgba(255,107,107,.24),rgba(255,107,107,.08))}
+.cat-tile:hover .cat-tile-icon svg [fill-opacity]{fill-opacity:.32}
+@media(prefers-reduced-motion:reduce){.cat-tile-icon,.cat-tile:hover .cat-tile-icon{transition:none;transform:none}}

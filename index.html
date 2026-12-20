@@ -1351,7 +1351,7 @@ nav {
 <footer id="global-footer">
   <div class="footer-inner">
     <div>
-      <div class="footer-brand"><span class="hi">Hi</span><span class="find">Find</span></div>
+      <div class="footer-brand"><img class="logo-img" src="/assets/hifind-logo-dark.png" alt="HiFind" width="103" height="40"><img class="logo-img logo-light" src="/assets/hifind-logo-light.png" alt="" aria-hidden="true" width="103" height="40"></div>
       <p class="footer-desc">Le comparateur de prix qui vous fait vraiment économiser.</p>
     </div>
     <div class="footer-col">
@@ -1369,7 +1369,7 @@ nav {
       <a href="/marques">Marques</a>
       <a href="/marchands">Marchands</a>
       <a href="/baisses-de-prix">Baisses de prix</a>
-      <a href="https://hiflight.fr" target="_blank">HiFlight <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.8 19.2 16 11l3.5-3.5a2.1 2.1 0 0 0-3-3L13 8 4.8 6.2a.5.5 0 0 0-.5.8l3.2 3.2-1.7 1.7-1.6-.4a.5.5 0 0 0-.5.8L6 15l2.7 2.3a.5.5 0 0 0 .8-.5l-.4-1.6 1.7-1.7 3.2 3.2a.5.5 0 0 0 .8-.5Z"/></svg></a>
+      <a href="https://hiflight.fr" target="_blank" rel="noopener" class="hf-logo-link" aria-label="HiFlight, comparateur de vols"><img src="https://www.hiflight.fr/hiflight-logo-optimise.webp" alt="HiFlight" width="483" height="154" loading="lazy"></a>
     </div>
     <div class="footer-col">
       <h4>Légal</h4>
@@ -2490,22 +2490,21 @@ function renderPopularSearches(products) {
   }
 }
 
-// LOT design : icones simples par categorie, meme langage visuel que ICO
-// (trait 2px, coins arrondis) -- pas de nouvelle bibliotheque d'icones.
+// Icones de categories : jeu dessine sur mesure, bi-ton (aplat 16 % + trait 1,5 px).
 var CAT_ICONS = {
-  'innovations': '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 22h4"/><path d="M8.5 14.5A6 6 0 1 1 15.5 14.5C14.6 15.2 14 16 14 17h-4c0-1-.6-1.8-1.5-2.5Z"/></svg>',
-  'high-tech': '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M9 9h6v6H9z"/><path d="M9 2v2M15 2v2M9 20v2M15 20v2M2 9h2M2 15h2M20 9h2M20 15h2"/></svg>',
-  'auto-moto': '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="7" cy="17" r="2"/><circle cx="17" cy="17" r="2"/><path d="M5 17H3V7l2-4h11l3 5h2v9h-2"/></svg>',
-  'maison-jardin': '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 11 9-8 9 8"/><path d="M5 10v10h14V10"/></svg>',
-  'mode-vetements': '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 4l3 3-3 3M8 4 5 7l3 3M8 4h8M6 8v13h12V8"/></svg>',
-  'beaute-bienetre': '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-4.5-9.5-9A5.5 5.5 0 0 1 12 6a5.5 5.5 0 0 1 9.5 6c-2.5 4.5-9.5 9-9.5 9Z"/></svg>',
-  'sante-nutrition': '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>',
-  'enfants-bebes': '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M6 21v-2a6 6 0 0 1 12 0v2"/></svg>',
-  'sport-outdoor': '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 6.5 3 3M17.5 17.5 21 21M18 6 6 18"/><circle cx="4.5" cy="4.5" r="1.5"/><circle cx="19.5" cy="19.5" r="1.5"/></svg>',
-  'animaux': '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="7" cy="8" r="1.6"/><circle cx="12" cy="5.5" r="1.6"/><circle cx="17" cy="8" r="1.6"/><path d="M12 12c-3 0-5 2-5 4.5S9 21 12 21s5-1.8 5-4.5S15 12 12 12Z"/></svg>',
-  'alimentation-bio': '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-12A8 8 0 0 0 4 10c0 8 8 12 8 12Z"/><path d="M12 22V10"/></svg>',
-  'livres-bd': '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V4H6.5A2.5 2.5 0 0 0 4 6.5v13Z"/></svg>',
-  'autres': '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/></svg>',
+  'innovations': '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path fill="currentColor" fill-opacity=".16" d="M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3Z"/><path d="M9.5 18.5h5M10.5 21h3M10.5 9.5l1.5 2 1.5-2"/></svg>',
+  'high-tech': '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect fill="currentColor" fill-opacity=".16" x="4.5" y="5" width="15" height="10.5" rx="1.6"/><path d="M2.5 18.5h19"/><path d="M10 18.5v.4h4v-.4"/></svg>',
+  'auto-moto': '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path fill="currentColor" fill-opacity=".16" d="M3 15.5v-3l2-4.700A2 2 0 0 1 6.800 6.500h10.400a2 2 0 0 1 1.800 1.300l2 4.700v3a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1Z"/><path d="M3.500 12.500h17"/><circle fill="currentColor" fill-opacity=".16" cx="7.500" cy="16.500" r="2"/><circle fill="currentColor" fill-opacity=".16" cx="16.500" cy="16.500" r="2"/></svg>',
+  'maison-jardin': '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path fill="currentColor" fill-opacity=".16" d="M4.500 10.500 12 4.500l7.500 6V19a1 1 0 0 1-1 1h-13a1 1 0 0 1-1-1Z"/><path d="M2.500 11.500 12 3.500l9.500 8M10 20v-5h4v5"/></svg>',
+  'mode-vetements': '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path fill="currentColor" fill-opacity=".16" d="M8 4 3.500 6.500 5 10l2.500-1V20h9V9l2.500 1 1.500-3.500L16 4c-.5 1.300-2 2-4 2s-3.500-.7-4-2Z"/></svg>',
+  'beaute-bienetre': '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect fill="currentColor" fill-opacity=".16" x="6" y="10" width="12" height="10" rx="2.500"/><path d="M10 10V7.500h4V10M9.500 5h5M12 5V3.500M9 15h6"/></svg>',
+  'sante-nutrition': '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><g transform="rotate(-45 12 12)"><rect fill="currentColor" fill-opacity=".16" x="2.500" y="8" width="19" height="8" rx="4"/><path d="M12 8v8"/></g></svg>',
+  'enfants-bebes': '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect fill="currentColor" fill-opacity=".16" x="7" y="9" width="10" height="12" rx="2.500"/><path d="M9 9V7h6v2M10.500 7V5.500a1.500 1.500 0 0 1 3 0V7M7 14h3M7 17.500h3"/></svg>',
+  'sport-outdoor': '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect fill="currentColor" fill-opacity=".16" x="2.500" y="9" width="3" height="6" rx="1"/><rect fill="currentColor" fill-opacity=".16" x="5.500" y="7" width="2.500" height="10" rx="1"/><rect fill="currentColor" fill-opacity=".16" x="16" y="7" width="2.500" height="10" rx="1"/><rect fill="currentColor" fill-opacity=".16" x="18.500" y="9" width="3" height="6" rx="1"/><path d="M8 12h8"/></svg>',
+  'animaux': '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><ellipse fill="currentColor" fill-opacity=".16" cx="5.500" cy="11" rx="1.700" ry="2.300"/><ellipse fill="currentColor" fill-opacity=".16" cx="9.500" cy="6.500" rx="1.700" ry="2.300"/><ellipse fill="currentColor" fill-opacity=".16" cx="14.500" cy="6.500" rx="1.700" ry="2.300"/><ellipse fill="currentColor" fill-opacity=".16" cx="18.500" cy="11" rx="1.700" ry="2.300"/><path fill="currentColor" fill-opacity=".16" d="M12 12.500c-3 0-5.500 2.500-5.500 5 0 1.600 1.200 2.500 2.700 2.500 1 0 1.800-.5 2.800-.5s1.800.5 2.800.5c1.500 0 2.700-.9 2.700-2.500 0-2.500-2.500-5-5.500-5Z"/></svg>',
+  'alimentation-bio': '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path fill="currentColor" fill-opacity=".16" d="M12 8c-1.800-1.300-6-1.400-6.800 3-.6 3.800 1.700 8.500 4.300 8.800 1 .1 1.700-.5 2.500-.5s1.500.6 2.500.5c2.600-.3 4.900-5 4.300-8.800C18 6.600 13.800 6.700 12 8Z"/><path d="M12 8c0-2 1-3.500 3-4"/></svg>',
+  'livres-bd': '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path fill="currentColor" fill-opacity=".16" d="M12 6.500C10 5 6.500 4.500 3.500 5v13c3-.5 6.500 0 8.500 1.500 2-1.500 5.500-2 8.500-1.500V5c-3-.5-6.500 0-8.500 1.500Z"/><path d="M12 6.500v13"/></svg>',
+  'autres': '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path fill="currentColor" fill-opacity=".16" d="M3.500 7.500 12 3l8.500 4.500v9L12 21l-8.500-4.500Z"/><path d="M3.500 7.500 12 12l8.500-4.500M12 12v9"/></svg>',
 };
 
 // Carrousel horizontal pour UNE categorie -- reutilise cardHTML() tel quel,
@@ -2651,11 +2650,20 @@ function renderMerchantMarquee(merchants) {
     item.href = '/marchand/' + encodeURIComponent(merchant.slug || merchantSlug(name));
     item.style.display = 'inline-flex'; item.style.alignItems = 'center'; item.style.gap = '10px';
     var favicon = getFavicon(name);
-    if (favicon) { var img = document.createElement('img'); img.src = favicon; img.alt = ''; img.loading = 'lazy'; img.addEventListener('error', function() { img.remove(); }); item.append(img); }
-    item.append(document.createTextNode(name)); group.append(item);
+    var logo = document.createElement('span'); logo.className = 'm-logo'; logo.setAttribute('aria-hidden', 'true');
+    var hue = 0; for (var ci = 0; ci < name.length; ci++) hue = (hue * 31 + name.charCodeAt(ci)) % 360;
+    var mono = document.createElement('b'); mono.textContent = name.replace(/[^A-Za-zÀ-ÿ0-9 ]/g, '').trim().split(/\s+/).slice(0, 2).map(function(w) { return w.charAt(0); }).join('').toUpperCase() || '?';
+    mono.style.background = 'hsl(' + hue + ',42%,34%)'; logo.append(mono);
+    if (favicon) {
+      var img = document.createElement('img'); img.src = favicon; img.alt = ''; img.loading = 'lazy';
+      img.addEventListener('load', function() { if (img.naturalWidth < 32) img.remove(); });
+      img.addEventListener('error', function() { img.remove(); });
+      logo.append(img);
+    }
+    item.append(logo); item.append(document.createTextNode(name)); group.append(item);
   });
   var repeat = group.cloneNode(true); repeat.setAttribute('aria-hidden', 'true');
-  repeat.querySelectorAll('img').forEach(function(img) { img.addEventListener('error', function() { img.remove(); }); });
+  repeat.querySelectorAll('img').forEach(function(img) { img.addEventListener('error', function() { img.remove(); }); img.addEventListener('load', function() { if (img.naturalWidth < 32) img.remove(); }); });
   track.replaceChildren(group, repeat);
   track.style.animationDuration = Math.max(25, merchants.length * 2.8) + 's';
 }
