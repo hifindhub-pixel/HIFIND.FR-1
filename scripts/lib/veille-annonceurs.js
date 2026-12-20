@@ -5,6 +5,8 @@
 // texte de candidature et rapport Markdown. Testées dans
 // tests/veille-annonceurs.test.js.
 
+import { selectAutoAwinFeeds } from './awin-auto-feeds.js';
+
 // Catégories HiFind et mots repérés dans le secteur, le nom ou l'URL.
 export const HIFIND_CATEGORIES = [
   { id: 'high-tech',       label: 'High-Tech',          k: ['electron', 'computer', 'informatique', 'tech', 'phone', 'smartphone', 'audio', 'tv', 'camera', 'photo', 'gadget', 'ldlc', 'boulanger', 'fnac', 'darty'] },
@@ -236,16 +238,9 @@ export function renderReport({ date, candidates, stats, firstRun = false }) {
 const isFr = l => ['fr', 'french', 'français', 'francais'].includes(String(l || '').toLowerCase()) || String(l || '').toLowerCase().startsWith('fr');
 
 export function pendingIntegrations({ awinRows = [], awinFeeds = [], cjJoined = [], cjFeeds = [], cjLinks = {}, cjKey = n => n }) {
-  const awinConfigured = new Set(awinFeeds.map(f => normalizeMerchantName(f.name)));
-  const awin = new Map();
-  for (const row of awinRows) {
-    const r = awinFeedAdvertiser(row);
-    const membership = String(row['Membership Status'] || row.membershipStatus || '').toLowerCase();
-    if (!['joined', 'active'].includes(membership) || !isFr(r.language) || !(r.count > 0)) continue;
-    const key = normalizeMerchantName(r.name);
-    if (!key || awinConfigured.has(key)) continue;
-    if (!awin.has(key) || awin.get(key).count < r.count) awin.set(key, { network: 'awin', id: r.advertiserId, name: r.name, count: r.count });
-  }
+  // Même sélection que l'import de nuit (dédoublonnage par annonceur Awin).
+  const awin = selectAutoAwinFeeds(awinRows, awinFeeds)
+    .map(f => ({ network: 'awin', id: f.advertiserId, name: f.name, count: f.count }));
 
   const cjIds = new Set(cjFeeds.flatMap(f => [f.advertiserId, f.adId]).filter(Boolean).map(String));
   const cjNames = new Set(cjFeeds.map(f => normalizeMerchantName(f.name)));
@@ -262,7 +257,7 @@ export function pendingIntegrations({ awinRows = [], awinFeeds = [], cjJoined = 
     .map(f => ({ name: f.name, id: String(f.advertiserId || f.adId || ''), key: cjKey(f.name) }));
 
   const byCount = (a, b) => b.count - a.count;
-  return { awin: [...awin.values()].sort(byCount), cj: [...cj.values()].sort(byCount), untracked };
+  return { awin, cj: [...cj.values()].sort(byCount), untracked };
 }
 
 export function renderIntegrations(p) {
@@ -277,7 +272,7 @@ export function renderIntegrations(p) {
       for (const a of p.cj) lines.push(`- ${a.name} (ID ${a.id}) : ${a.count.toLocaleString('fr-FR')} produits`);
     }
     if (p.awin.length) {
-      lines.push('', '**Awin** : lancer la tâche **Discover Feeds**, puis ajouter ces flux au secret `AWIN_FEEDS` (l’adresse du flux contient ta clé : elle n’est jamais affichée ici).', '');
+      lines.push('', '**Awin** : rien à faire, l’import de nuit les branche automatiquement (liste des flux Awin).', '');
       for (const a of p.awin) lines.push(`- ${a.name} (ID ${a.id}) : ${a.count.toLocaleString('fr-FR')} produits`);
     }
   }

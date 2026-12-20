@@ -1,4 +1,6 @@
 import { collectCjPages, cjReadLimit } from './lib/cj-pagination.js';
+import { loadAwinFeedList } from './lib/awin-feed-list.js';
+import { awinDisplayName, awinProgramId, selectAutoAwinFeeds } from './lib/awin-auto-feeds.js';
 import { CJ_LINKS } from './lib/cj-links.js';
 import { capDescription } from './lib/description-cap.js';
 import { untrustedFeedIdentityReason } from './lib/untrusted-feed-identities.js';
@@ -747,17 +749,23 @@ async function syncAwin() {
   let feeds;
   try { feeds = JSON.parse(AWIN_FEEDS_JSON); } catch(e) { console.log('❌ AWIN_FEEDS JSON invalide'); return; }
 
+  // Annonceurs qui ont accepté HiFind mais absents de AWIN_FEEDS : ajoutés
+  // automatiquement depuis la liste des flux Awin (voir awin-auto-feeds.js).
+  if (process.env.AWIN_FEED_LIST_KEY) {
+    try {
+      const rows = await loadAwinFeedList({ apiKey: process.env.AWIN_FEED_LIST_KEY, feeds });
+      const auto = selectAutoAwinFeeds(rows, feeds, { isClosed: isClosedProgram });
+      if (auto.length) {
+        console.log('  ➕ Flux Awin acceptés ajoutés automatiquement :', auto.map(f => f.name + ' (' + f.count + ')').join(', '));
+        feeds = feeds.concat(auto);
+      }
+    } catch (e) { console.log('  ⚠️ Flux Awin automatiques ignorés :', e.message); }
+  }
+
   for (const feed of feeds) {
     // Normalise les noms de vendeurs splittes AVANT la recolte.
-    let feedDisplayName = feed.name;
-    if (feed.name.match(/^Rue du Commerce [A-Z]/)) feedDisplayName = 'Rue du Commerce';
-    if (feed.name.match(/^Rakuten FR\d/)) feedDisplayName = 'Rakuten';
-    if (feed.name.match(/^AliExpress [A-Z]/)) feedDisplayName = 'AliExpress';
-    if (feed.name.match(/^ManoMano [A-Z]/)) feedDisplayName = 'ManoMano';
-    if (feed.name.match(/^Whirlpool [A-Z]/)) feedDisplayName = 'Whirlpool';
-    if (feed.name.match(/^Velostore [A-Z]/)) feedDisplayName = 'Velostore';
-    if (feed.name === 'Foot Store 2') feedDisplayName = 'Footstore';
-    const programId = 'awin_' + feedDisplayName.toLowerCase().replace(/[^a-z0-9]/g, '_');
+    const feedDisplayName = awinDisplayName(feed.name);
+    const programId = awinProgramId(feedDisplayName);
     if (isClosedProgram(programId)) {
       console.log('  Programme fermé ignoré :', feedDisplayName);
       continue;

@@ -37,6 +37,7 @@ jobs:
           EFFINITY_FEEDS: ${{ secrets.EFFINITY_FEEDS }}
           AWIN_API_KEY: ${{ secrets.AWIN_API_KEY }}
           AWIN_FEEDS: ${{ secrets.AWIN_FEEDS }}
+          AWIN_FEED_LIST_KEY: ${{ secrets.AWIN_FEED_LIST_KEY }}
           CJ_TOKEN: ${{ secrets.CJ_TOKEN }}
           CJ_PUBLISHER_ID: ${{ secrets.CJ_PUBLISHER_ID }}
           CJ_FEEDS: ${{ secrets.CJ_FEEDS }}
