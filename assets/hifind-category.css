@@ -276,3 +276,4 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,su
 .cp-layout{align-items:stretch}
 .facets{height:100%}
 @media(max-width:1000px){.facets{height:auto}}
+@media(max-width:1300px){.nav-cats>*:nth-child(n+7){display:none}}

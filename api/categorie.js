@@ -129,7 +129,7 @@ export function pageHtml({ category, products, total, page = 1, pages = 1 }) {
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Outfit:wght@900&family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700;12..96,800&display=swap" rel="stylesheet">
 <script>try{document.documentElement.setAttribute('data-theme',localStorage.getItem('hf_theme')||'dark')}catch(e){}</script>
-<link rel="stylesheet" href="/assets/hifind-category.css?v=20261220c">
+<link rel="stylesheet" href="/assets/hifind-category.css?v=20261220d">
 </head><body>
 <nav><div class="nav-inner">
 <a class="nav-logo" href="/" aria-label="HiFind, accueil"><img class="logo-img" src="/assets/hifind-logo-dark.png" alt="HiFind" width="103" height="40"><img class="logo-img logo-light" src="/assets/hifind-logo-light.png" alt="" aria-hidden="true" width="103" height="40"></a>
