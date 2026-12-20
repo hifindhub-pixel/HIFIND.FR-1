@@ -208,3 +208,34 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,su
   .facets{max-height:none}
   .facets-top{position:static}
 }
+
+/* ═════ Barre de filtres v3 — structure type comparateur, à plat ═════ */
+:root{--fpanel:#14233a;--fline:rgba(160,184,220,.16);--fin:#0b1220}
+[data-theme="light"]{--fpanel:#dbe6f1;--fline:#bccbdc;--fin:#fff}
+.facets{background:var(--fpanel);border:0;border-radius:0;box-shadow:none}
+.facets-top{background:transparent;border-bottom:1px solid var(--fline);padding:.8rem 1rem}
+.facets-top strong{font:600 .95rem Inter,sans-serif;opacity:.8}
+.facet{border-top:1px solid var(--fline);padding:0 1rem}
+.facets-top+.facet{border-top:none}
+.facet summary{padding:1rem 0 .7rem;font:500 1.1rem 'Bricolage Grotesque',Inter,sans-serif;letter-spacing:0}
+.fbody{padding-bottom:1rem}
+.fopt{min-height:34px;gap:.75rem;padding:0;margin:0;border-radius:0}
+.fopt:hover{background:none}
+.fopt .cb{width:22px;height:22px;border-radius:3px;background:var(--fin);border:1px solid var(--fline)}
+.fopt .cb.rd{border-radius:50%}
+.fopt input[type=radio]:checked+.cb{background:var(--coral);border-color:var(--coral);box-shadow:inset 0 0 0 5px var(--fin)}
+.fopt input[type=checkbox]:checked+.cb::after{border-color:var(--on-coral)}
+.fopt span{font-size:.93rem}
+.fopt em{background:none;padding:0;font-size:.78rem;color:var(--dim)}
+.fmore{font-size:.93rem;margin-top:.5rem}
+.fsearch input{background-color:var(--fin);border-radius:3px;border-color:var(--fline);height:42px}
+.dual{margin:.4rem .9rem 1.1rem}
+.dual-track{height:3px;background:var(--fline)}
+.dual input[type=range]::-webkit-slider-thumb{width:26px;height:26px;border:1px solid var(--fline);box-shadow:0 1px 3px rgba(0,0,0,.3)}
+.dual input[type=range]::-moz-range-thumb{width:24px;height:24px;border:1px solid var(--fline)}
+.prange{gap:.4rem;margin-bottom:1rem}
+.pin input{height:42px;border-radius:3px;background:var(--fin);border-color:var(--fline);text-align:right;padding-right:28px}
+.pgo{flex:none;width:42px;height:42px;border:0;border-radius:3px;background:var(--coral);color:var(--on-coral);display:grid;place-items:center;cursor:pointer}
+.pgo:hover{background:var(--coral-h)}
+.brackets{border-top:0;padding-top:0}
+@media(max-width:1000px){.facets{border-radius:10px}}
