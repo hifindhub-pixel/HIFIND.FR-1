@@ -129,7 +129,7 @@ export function pageHtml({ category, products, total, page = 1, pages = 1 }) {
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Outfit:wght@900&family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700;12..96,800&display=swap" rel="stylesheet">
 <script>try{document.documentElement.setAttribute('data-theme',localStorage.getItem('hf_theme')||'dark')}catch(e){}</script>
-<link rel="stylesheet" href="/assets/hifind-category.css?v=20261220d">
+<link rel="stylesheet" href="/assets/hifind-category.css?v=20261220f">
 </head><body>
 <nav><div class="nav-inner">
 <a class="nav-logo" href="/" aria-label="HiFind, accueil"><img class="logo-img" src="/assets/hifind-logo-dark.png" alt="HiFind" width="103" height="40"><img class="logo-img logo-light" src="/assets/hifind-logo-light.png" alt="" aria-hidden="true" width="103" height="40"></a>
@@ -141,8 +141,6 @@ export function pageHtml({ category, products, total, page = 1, pages = 1 }) {
 <div class="crumbs"><a href="/">Accueil</a> <span>/</span> ${esc(meta.title)}</div>
 <header class="cp-head">
 <div><h1>${esc(meta.title)} <small>${total.toLocaleString('fr-FR')} produits comparables</small></h1>
-<p>${esc(meta.description)}. Les références sont classées selon leur intérêt actuel puis comparées uniquement lorsqu’elles disposent d’offres chez plusieurs marchands.</p>
-<div class="trustline"><span><i></i>Prix marchands réels</span><span><i></i>Classement actualisé</span><span><i></i>Aucun produit sponsorisé</span><span><i></i>${merchants.size} marchands · ${brands.size} marques sur cette page${bestSpread ? ` · jusqu’à ${bestSpread} % d’écart` : ''}</span></div></div>
 </header>
 <div class="cp-layout">
 <aside class="facets" id="facets" aria-label="Filtres">

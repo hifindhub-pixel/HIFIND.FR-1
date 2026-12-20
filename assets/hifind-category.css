@@ -277,3 +277,22 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,su
 .facets{height:100%}
 @media(max-width:1000px){.facets{height:auto}}
 @media(max-width:1300px){.nav-cats>*:nth-child(n+7){display:none}}
+/* aération */
+.cp-layout{gap:1.5rem}
+.facets,.results{border:1px solid var(--fline);border-radius:12px;overflow:hidden}
+.results{border-left:1px solid var(--fline)}
+.facet{padding:0 1.25rem}
+.facets-top,.often{padding-left:1.25rem;padding-right:1.25rem}
+.often-card{margin-bottom:.65rem;padding:.9rem 1rem}
+.facet summary{padding:1.15rem 0 .85rem}
+.fbody{padding-bottom:1.25rem}
+.fopt{min-height:40px}
+.grid{gap:1rem;padding:1rem;background:transparent}
+.product{border:1px solid var(--fline)!important;border-radius:10px;background:var(--bg3)}
+.product:hover{background:var(--bg3);border-color:var(--border2)!important}
+.product-image{margin:.9rem .9rem 0;border-radius:6px}
+.product-body{padding:.9rem 1.1rem 1.1rem;gap:.5rem}
+.toolbar{padding:1.1rem 1.25rem}
+.cp-head{margin-bottom:.5rem}
+@media(max-width:1000px){.cp-layout{gap:1rem}}
+.price-row strong{white-space:nowrap;font-size:1.2rem}.price-row span{display:block;font-size:.78rem;margin-bottom:1px}
