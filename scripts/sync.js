@@ -1,4 +1,5 @@
 import { collectCjPages, cjReadLimit } from './lib/cj-pagination.js';
+import { CJ_LINKS } from './lib/cj-links.js';
 import { untrustedFeedIdentityReason } from './lib/untrusted-feed-identities.js';
 import { isClosedProgram } from './lib/closed-programs.js';
 // HIFIND - Sync Affilae + Effinity -> Neon
@@ -1025,13 +1026,8 @@ async function syncCJ() {
   //
   // Cle = feed.name normalise (minuscules, espaces->underscore) tel que
   // genere plus bas pour construire le programId ('cj_' + cette cle).
-  const CJ_LINKS = {
-    notino: { domain: 'jdoqocy.com', linkId: '12907546' },
-    // A completer au fur et a mesure : sandisk, ugreen, wd, stiga_sports,
-    // babybjorn, printworks, irobot, first_class_watches, skechers,
-    // ecosupplements, onebioshop. Sans entree ici, l'URL brute (non
-    // trackee) est utilisee en repli plutot que de faire planter le sync.
-  };
+  // Table des liens CJ trackés : scripts/lib/cj-links.js (lue aussi par la veille).
+
 
   function wrapCjLink(feedKey, rawUrl) {
     if (!rawUrl) return '';

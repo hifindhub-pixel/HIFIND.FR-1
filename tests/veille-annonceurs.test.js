@@ -154,3 +154,42 @@ test('mémoire fichier : premier passage, puis seuls les nouveaux', async () => 
   assert.equal(r.firstRun, false);
   assert.deepEqual(r.fresh, [c]); // même ID sur deux réseaux : distingués
 });
+
+import { pendingIntegrations, renderIntegrations } from '../scripts/lib/veille-annonceurs.js';
+import { fetchCjJoinedFeeds } from '../scripts/veille-annonceurs.js';
+import { cjFeedKey } from '../scripts/lib/cj-links.js';
+
+test('à brancher : rejoints non configurés repérés, configurés ignorés, sans lien tracké listés', () => {
+  const p = pendingIntegrations({
+    awinRows: [
+      { 'Advertiser ID': '1', 'Advertiser Name': 'Maison Neuve', 'Membership Status': 'joined', Language: 'fr', 'No of products': '900', URL: 'u' },
+      { 'Advertiser ID': '1', 'Advertiser Name': 'Maison Neuve', 'Membership Status': 'joined', Language: 'fr', 'No of products': '1200', URL: 'u2' },
+      { 'Advertiser ID': '2', 'Advertiser Name': 'Rue du Commerce FR', 'Membership Status': 'joined', Language: 'fr', 'No of products': '5', URL: 'u' },
+      { 'Advertiser ID': '3', 'Advertiser Name': 'Pas rejoint', 'Membership Status': 'notjoined', Language: 'fr', 'No of products': '5', URL: 'u' },
+    ],
+    awinFeeds: [{ name: 'Rue du Commerce' }],
+    cjJoined: [
+      { advertiserId: '7814519', advertiserName: 'Castorama', productCount: 1700000, language: 'fr' },
+      { advertiserId: '4912189', advertiserName: 'Notino', productCount: 8000, language: 'fr' },
+      { advertiserId: '9', advertiserName: 'US only', productCount: 10, language: 'en' },
+    ],
+    cjFeeds: [{ name: 'Notino', advertiserId: '4912189' }, { name: 'Skechers FR', advertiserId: '55' }],
+    cjLinks: { notino: { domain: 'x', linkId: '1' } }, cjKey: cjFeedKey,
+  });
+  assert.deepEqual(p.awin.map(a => [a.name, a.count]), [['Maison Neuve', 1200]]);
+  assert.deepEqual(p.cj.map(a => a.id), ['7814519']);
+  assert.deepEqual(p.untracked, [{ name: 'Skechers FR', id: '55', key: 'skechers_fr' }]);
+  const md = renderIntegrations(p);
+  assert.match(md, /"advertiserId":"7814519"/);
+  assert.match(md, /sans lien tracké/);
+  assert.doesNotMatch(md, /\bu2\b/); // jamais d'adresse de flux (elle contient la clé)
+  assert.equal(renderIntegrations({ awin: [], cj: [], untracked: [] }), '');
+});
+
+test('CJ productFeeds : liste lue, erreur GraphQL remontée', async () => {
+  const ok = async () => new Response(JSON.stringify({ data: { productFeeds: { resultList: [{ advertiserId: '1' }] } } }));
+  assert.deepEqual(await fetchCjJoinedFeeds({ CJ_TOKEN: 't', CJ_PUBLISHER_ID: '1' }, ok), [{ advertiserId: '1' }]);
+  const ko = async () => new Response(JSON.stringify({ errors: [{ message: 'Not authorized' }] }));
+  await assert.rejects(fetchCjJoinedFeeds({ CJ_TOKEN: 't', CJ_PUBLISHER_ID: '1' }, ko), /Not authorized/);
+  assert.deepEqual(await fetchCjJoinedFeeds({}, ok), []);
+});
