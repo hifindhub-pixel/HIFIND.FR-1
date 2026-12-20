@@ -105,3 +105,24 @@
 .cat-tile:hover .cat-tile-icon{transform:translateY(-2px) scale(1.06);border-color:rgba(255,107,107,.5);background:linear-gradient(160deg,rgba(255,107,107,.24),rgba(255,107,107,.08))}
 .cat-tile:hover .cat-tile-icon svg [fill-opacity]{fill-opacity:.32}
 @media(prefers-reduced-motion:reduce){.cat-tile-icon,.cat-tile:hover .cat-tile-icon{transition:none;transform:none}}
+
+/* ═════ Carrousels : toujours un nombre entier de cartes, jamais de carte tranchée ═════ */
+.carousel-row{--n:5;--gap:16px;gap:var(--gap);margin:0;padding:4px 0 10px;scroll-snap-type:x mandatory;scroll-padding:0;overscroll-behavior-x:contain}
+.carousel-row>.card{flex:0 0 calc((100% - (var(--n) - 1) * var(--gap)) / var(--n));min-width:0;scroll-snap-align:start}
+@media(max-width:1280px){.carousel-row{--n:4}}
+@media(max-width:1000px){.carousel-row{--n:3}}
+@media(max-width:700px){.carousel-row{--n:2;--gap:10px}}
+.carousel-tools{display:flex;align-items:center;gap:12px}
+.carousel-arrows{display:flex;gap:6px}
+.carousel-arrows[hidden]{display:none}
+.carousel-arrow{width:40px;height:40px;border-radius:999px;border:1px solid var(--border2);background:var(--bg2);color:var(--text);display:grid;place-items:center;cursor:pointer;transition:background .15s,opacity .15s}
+.carousel-arrow:hover:not(:disabled){background:var(--bg3)}
+.carousel-arrow:disabled{opacity:.35;cursor:default}
+.carousel-arrow:focus-visible{outline:2px solid var(--coral);outline-offset:2px}
+@media(max-width:700px){.carousel-arrows{display:none}}
+/* Méta des cartes : jamais coupée au milieu d'un groupe */
+.card-meta{display:flex;flex-wrap:wrap;align-items:center;column-gap:.35rem;row-gap:2px}
+.card-meta .nw{white-space:nowrap}
+/* Étiquette en haut à gauche : ne passe jamais sous le cœur */
+.card-flag{max-width:calc(100% - 64px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media(max-width:700px){.card-flag.top{display:none}}

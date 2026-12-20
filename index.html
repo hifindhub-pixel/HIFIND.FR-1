@@ -1023,7 +1023,7 @@ nav {
 @media(max-width:600px){.logo-img{height:38px}}
 </style>
 <link rel="stylesheet" href="/assets/home-refinement.css">
-<link rel="stylesheet" href="/assets/hifind-redesign.css"><link rel="stylesheet" href="/assets/hifind-products.css"><link rel="stylesheet" href="/assets/hifind-search.css?v=20261220b">
+<link rel="stylesheet" href="/assets/hifind-redesign.css"><link rel="stylesheet" href="/assets/hifind-products.css?v=20261221a"><link rel="stylesheet" href="/assets/hifind-search.css?v=20261220b">
 </head>
 <body>
 
@@ -2507,6 +2507,36 @@ var CAT_ICONS = {
   'autres': '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path fill="currentColor" fill-opacity=".16" d="M3.500 7.500 12 3l8.500 4.500v9L12 21l-8.500-4.500Z"/><path d="M3.500 7.500 12 12l8.500-4.500M12 12v9"/></svg>',
 };
 
+
+// Flèches précédent / suivant : font défiler d'une « page » de cartes entières.
+function setupCarouselArrows(row){
+  var head = row.parentElement && row.parentElement.querySelector('.carousel-head');
+  if (!head) return;
+  var nav = head.querySelector('.carousel-arrows');
+  if (!nav) {
+    var tools = document.createElement('div'); tools.className = 'carousel-tools';
+    var seeAll = head.querySelector('.carousel-seeall');
+    nav = document.createElement('div'); nav.className = 'carousel-arrows';
+    nav.innerHTML = '<button type="button" class="carousel-arrow" data-dir="-1" aria-label="Produits précédents"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="m15 6-6 6 6 6"/></svg></button>'
+      + '<button type="button" class="carousel-arrow" data-dir="1" aria-label="Produits suivants"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="m9 6 6 6-6 6"/></svg></button>';
+    if (seeAll) { head.insertBefore(tools, seeAll); tools.appendChild(nav); tools.appendChild(seeAll); }
+    else { tools.appendChild(nav); head.appendChild(tools); }
+    nav.addEventListener('click', function(e){
+      var b = e.target.closest('.carousel-arrow'); if (!b) return;
+      row.scrollBy({ left: Number(b.dataset.dir) * row.clientWidth, behavior: 'smooth' });
+    });
+    row.addEventListener('scroll', function(){ update(); }, { passive: true });
+    window.addEventListener('resize', function(){ update(); });
+  }
+  function update(){
+    var max = row.scrollWidth - row.clientWidth;
+    nav.hidden = max <= 2;
+    nav.querySelector('[data-dir="-1"]').disabled = row.scrollLeft <= 2;
+    nav.querySelector('[data-dir="1"]').disabled = row.scrollLeft >= max - 2;
+  }
+  update();
+}
+
 // Carrousel horizontal pour UNE categorie -- reutilise cardHTML() tel quel,
 // simplement affiche en ligne au lieu d'une grille.
 async function renderCategoryCarousel(cat, elId){
@@ -2518,6 +2548,7 @@ async function renderCategoryCarousel(cat, elId){
     if (!items.length) { host.closest('.section').hidden = true; return; }
     host.closest('.section').hidden = false;
     host.innerHTML = items.map(function(p,i){ return cardHTML(p, i); }).join('');
+    setupCarouselArrows(host);
   } catch(e) {
     host.innerHTML = '<p style="color:var(--sub);padding:1rem">Indisponible pour le moment.</p>';
   }
@@ -2864,8 +2895,8 @@ function cardHTML(p, rank){
       + '<span class="spread-low"><small>dès</small><em class="x-from">à partir de</em>' + fmtEur(lo) + '</span>'
       + (hi > lo ? '<span class="spread-high">jusqu\'à ' + fmtEur(hi) + '</span>' : '')
     + '</div>'
-    + '<div class="card-meta"><strong>' + offers.length + '</strong> marchands'
-      + (pct > 0 ? '<span class="dot"></span>' + pct + '&nbsp;% d\'écart' : '')
+    + '<div class="card-meta"><span class="nw"><strong>' + offers.length + '</strong> marchands</span>'
+      + (pct > 0 ? '<span class="dot"></span><span class="nw">' + pct + '&nbsp;% d\'écart</span>' : '')
     + '</div>'
   + '</div>';
 
