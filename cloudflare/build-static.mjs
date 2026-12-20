@@ -16,7 +16,7 @@ cpSync(path.join(root, 'assets'), path.join(out, 'assets'), { recursive: true })
 // Même politique de sécurité que vercel.json
 writeFileSync(path.join(out, '_headers'),
 `/*
-  Content-Security-Policy: img-src 'self' data: https://www.google.com https://*.gstatic.com https://images.unsplash.com;
+  Content-Security-Policy: img-src 'self' data: https://www.google.com https://*.gstatic.com https://images.unsplash.com https://www.hiflight.fr;
 /assets/*
   Cache-Control: public, max-age=3600
 `);

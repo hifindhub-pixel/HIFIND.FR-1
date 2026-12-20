@@ -139,7 +139,7 @@ export default {
         headers.set('Access-Control-Allow-Origin', '*');
         if (!headers.has('cache-control')) headers.set('Cache-Control', 'public, s-maxage=300');
       }
-      headers.set('Content-Security-Policy', "img-src 'self' data: https://www.google.com https://*.gstatic.com https://images.unsplash.com;");
+      headers.set('Content-Security-Policy', "img-src 'self' data: https://www.google.com https://*.gstatic.com https://images.unsplash.com https://www.hiflight.fr;");
       const noBody = status === 204 || status === 304 || request.method === 'HEAD';
       response = new Response(noBody ? null : body, { status, headers });
     } catch (error) {
