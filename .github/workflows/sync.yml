@@ -35,6 +35,7 @@ jobs:
           AFFILAE_TOKEN: ${{ secrets.AFFILAE_TOKEN }}
           AFFILAE_FEEDS: ${{ secrets.AFFILAE_FEEDS }}
           EFFINITY_FEEDS: ${{ secrets.EFFINITY_FEEDS }}
+          EFFINITY_API_KEY: ${{ secrets.EFFINITY_API_KEY }}
           AWIN_API_KEY: ${{ secrets.AWIN_API_KEY }}
           AWIN_FEEDS: ${{ secrets.AWIN_FEEDS }}
           AWIN_FEED_LIST_KEY: ${{ secrets.AWIN_FEED_LIST_KEY }}

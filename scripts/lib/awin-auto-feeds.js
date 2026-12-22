@@ -73,7 +73,7 @@ export function selectAutoAwinFeeds(rows, configuredFeeds = [], { isClosed = () 
 
   const configuredFids = new Set(configuredFeeds.map(f => feedIdOfUrl(f.url)).filter(Boolean));
   const configuredAdvertisers = new Set(norm.filter(r => configuredFids.has(r.feedId)).map(r => r.advertiserId).filter(Boolean));
-  const configuredPrograms = new Set(configuredFeeds.map(f => awinProgramId(awinDisplayName(f.name))));
+  const configuredPrograms = configuredProgramKeys(configuredFeeds);
 
   const best = new Map();
   for (const r of norm) {
@@ -89,4 +89,53 @@ export function selectAutoAwinFeeds(rows, configuredFeeds = [], { isClosed = () 
   }
   return [...best.values()].sort((a, b) => b.count - a.count).slice(0, max)
     .map(r => ({ name: r.name, url: withAwinColumns(r.url), auto: true, advertiserId: r.advertiserId, feedId: r.feedId, count: r.count }));
+}
+
+// ------------- Réparation des flux Awin configurés expirés -------------
+// Une URL de AWIN_FEEDS dont l'identifiant de flux (/fid/) n'existe plus
+// dans la liste Awin est remplacée par le flux actuel du même annonceur
+// (programme rejoint, français), reconnu par son nom. Les vendeurs splittés
+// (plusieurs entrées pour un même nom affiché) ne sont jamais réparés
+// automatiquement : choisir le bon morceau reste une décision humaine.
+const nameKey = n => String(n || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+
+export function configuredProgramKeys(feeds) {
+  const keys = new Set();
+  for (const f of feeds) {
+    const display = awinDisplayName(f.name);
+    keys.add(awinProgramId(display));
+    keys.add(awinProgramId(autoDisplayName(display)));
+  }
+  return keys;
+}
+
+export function repairAwinFeeds(rows, feeds) {
+  const field = (r, ...ks) => { for (const k of ks) if (r[k] != null && r[k] !== '') return r[k]; return ''; };
+  const listed = rows.map(r => ({
+    feedId: String(field(r, 'Feed ID', 'feedId', 'Feed Id')),
+    name: String(field(r, 'Advertiser Name', 'advertiserName')),
+    language: field(r, 'Language', 'language'),
+    membership: String(field(r, 'Membership Status', 'membershipStatus')).toLowerCase(),
+    count: Number.parseInt(field(r, 'No of products', 'productCount') || '0', 10) || 0,
+    url: String(field(r, 'URL', 'Example Download URL', 'url', 'downloadUrl')),
+  }));
+  const liveFids = new Set(listed.map(r => r.feedId).filter(Boolean));
+  const displayCount = new Map();
+  for (const f of feeds) { const d = nameKey(awinDisplayName(f.name)); displayCount.set(d, (displayCount.get(d) || 0) + 1); }
+
+  const repaired = [], stale = [];
+  const out = feeds.map(f => {
+    const fid = feedIdOfUrl(f.url);
+    if (!fid || liveFids.has(fid)) return f;
+    const display = awinDisplayName(f.name);
+    if (displayCount.get(nameKey(display)) > 1) { stale.push(f.name); return f; }
+    const wanted = new Set([nameKey(display), nameKey(autoDisplayName(display))]);
+    const best = listed.filter(r => r.url && r.count > 0 && ['joined', 'active'].includes(r.membership) && isFr(r.language)
+      && (wanted.has(nameKey(r.name)) || wanted.has(nameKey(autoDisplayName(r.name)))))
+      .sort((a, b) => b.count - a.count)[0];
+    if (!best) { stale.push(f.name); return f; }
+    repaired.push(f.name);
+    return { ...f, url: withAwinColumns(best.url), repaired: true };
+  });
+  return { feeds: out, repaired, stale };
 }
