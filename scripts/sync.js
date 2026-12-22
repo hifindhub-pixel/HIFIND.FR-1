@@ -1,6 +1,6 @@
 import { collectCjPages, cjReadLimit } from './lib/cj-pagination.js';
 import { loadAwinFeedList } from './lib/awin-feed-list.js';
-import { awinDisplayName, awinProgramId, selectAutoAwinFeeds } from './lib/awin-auto-feeds.js';
+import { awinDisplayName, awinProgramId, selectAutoAwinFeeds, repairAwinFeeds } from './lib/awin-auto-feeds.js';
 import { CJ_LINKS } from './lib/cj-links.js';
 import { capDescription } from './lib/description-cap.js';
 import { untrustedFeedIdentityReason } from './lib/untrusted-feed-identities.js';
@@ -754,6 +754,12 @@ async function syncAwin() {
   if (process.env.AWIN_FEED_LIST_KEY) {
     try {
       const rows = await loadAwinFeedList({ apiKey: process.env.AWIN_FEED_LIST_KEY, feeds });
+      // 1. Flux configurés dont l'adresse a expiré : remplacés par l'adresse actuelle.
+      const repair = repairAwinFeeds(rows, feeds);
+      feeds = repair.feeds;
+      if (repair.repaired.length) console.log('  🔧 Flux Awin expirés réparés :', repair.repaired.join(', '));
+      if (repair.stale.length) console.log('  ⚠️ Flux Awin expirés sans remplaçant (programme quitté ou flux splitté) :', repair.stale.join(', '));
+      // 2. Annonceurs acceptés absents de AWIN_FEEDS.
       const auto = selectAutoAwinFeeds(rows, feeds, { isClosed: isClosedProgram });
       if (auto.length) {
         console.log('  ➕ Flux Awin acceptés ajoutés automatiquement :', auto.map(f => f.name + ' (' + f.count + ')').join(', '));

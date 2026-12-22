@@ -46,3 +46,36 @@ test('sélection : rejoints FR ajoutés, déjà configurés (par fid ou nom) jam
   assert.match(out[0].url, /\bean\b/);
   assert.equal(selectAutoAwinFeeds(rows, configured, { max: 0 }).length, 0);
 });
+
+import { repairAwinFeeds } from '../scripts/lib/awin-auto-feeds.js';
+
+test('réparation : flux expiré remplacé par le flux actuel du même annonceur', () => {
+  const rows = [
+    row({ fid: 500, aid: 'G', name: 'Geekbuying FR', n: 3000 }),
+    row({ fid: 600, aid: 'M', name: 'MEMORYPUR', n: 20 }),
+    row({ fid: 700, aid: 'Q', name: 'Quitté FR', m: 'notjoined' }),
+    row({ fid: 1, aid: 'OK', name: 'Valide', n: 10 }),
+  ];
+  const feeds = [
+    { name: 'Geekbuying', url: 'https://productdata.awin.com/datafeed/download/apikey/K/fid/111/format/csv/' },
+    { name: 'MEMORYPUR FR', url: 'https://productdata.awin.com/datafeed/download/apikey/K/fid/222/format/csv/' },
+    { name: 'Quitté FR', url: 'https://productdata.awin.com/datafeed/download/apikey/K/fid/333/format/csv/' },
+    { name: 'Valide', url: 'https://productdata.awin.com/datafeed/download/apikey/K/fid/1/format/csv/' },
+    { name: 'Rue du Commerce A', url: 'https://productdata.awin.com/datafeed/download/apikey/K/fid/444/format/csv/' },
+    { name: 'Rue du Commerce C', url: 'https://productdata.awin.com/datafeed/download/apikey/K/fid/445/format/csv/' },
+  ];
+  const r = repairAwinFeeds(rows, feeds);
+  assert.deepEqual(r.repaired, ['Geekbuying', 'MEMORYPUR FR']);
+  assert.deepEqual(r.stale, ['Quitté FR', 'Rue du Commerce A', 'Rue du Commerce C']);
+  assert.match(r.feeds[0].url, /\/fid\/500\/columns\/.*\bean\b/);
+  assert.equal(r.feeds[0].name, 'Geekbuying');            // même nom donc même program_id
+  assert.equal(r.feeds[3].url, feeds[3].url);              // flux valide inchangé
+  // Après réparation, MEMORYPUR n'est plus ajouté une 2e fois en automatique.
+  assert.deepEqual(selectAutoAwinFeeds(rows, r.feeds).map(f => f.name), []);
+});
+
+test('doublon : « MEMORYPUR FR » configuré bloque l’ajout auto de « MEMORYPUR » même si son flux est mort', () => {
+  const rows = [row({ fid: 600, aid: 'M', name: 'MEMORYPUR', n: 20 })];
+  const feeds = [{ name: 'MEMORYPUR FR', url: 'https://productdata.awin.com/datafeed/download/apikey/K/fid/222/format/csv/' }];
+  assert.deepEqual(selectAutoAwinFeeds(rows, feeds), []);
+});
